@@ -1,0 +1,348 @@
+import {
+  GameEvent,
+  GameStatus,
+  LevelData,
+  LossReason,
+} from './types';
+import { GameEngineConfig, validateConfig } from '../config/gameConfig';
+import { BoardModel } from './BoardModel';
+import { SlotTrayModel } from './SlotTrayModel';
+import { QueueModel } from './QueueModel';
+import { BulletSystem } from './BulletSystem';
+
+export class GameController {
+  public readonly config: GameEngineConfig;
+  public readonly levelData: LevelData;
+
+  private board: BoardModel;
+  private slotTray: SlotTrayModel;
+  private queue: QueueModel;
+  private bulletSystem: BulletSystem;
+
+  private status: GameStatus = 'READY';
+  private lossReason: LossReason | null = null;
+  private totalTicks = 0;
+  private accumulator = 0;
+  private readonly fixedTimestep = 1 / 60; // 60Hz fixed tick rate
+
+  constructor(levelData: LevelData, configOverrides?: Partial<GameEngineConfig>) {
+    this.config = validateConfig(configOverrides);
+    this.levelData = levelData;
+
+    this.validateLevelData(levelData);
+
+    this.board = new BoardModel(
+      { columns: levelData.board.columns, rows: levelData.board.rows },
+      levelData.board.cubes,
+      this.config.boardGravity
+    );
+
+    this.slotTray = new SlotTrayModel(this.config.slotCapacity);
+
+    this.queue = new QueueModel(
+      { columnCount: levelData.queue.columnCount, stackDepth: levelData.queue.stackDepth },
+      levelData.queue.columns
+    );
+
+    this.bulletSystem = new BulletSystem(this.config);
+    this.status = 'PLAYING';
+  }
+
+  public getStatus(): GameStatus {
+    return this.status;
+  }
+
+  public getLossReason(): LossReason | null {
+    return this.lossReason;
+  }
+
+  public getTotalTicks(): number {
+    return this.totalTicks;
+  }
+
+  public getBoard(): BoardModel {
+    return this.board;
+  }
+
+  public getSlotTray(): SlotTrayModel {
+    return this.slotTray;
+  }
+
+  public getQueue(): QueueModel {
+    return this.queue;
+  }
+
+  public getBulletSystem(): BulletSystem {
+    return this.bulletSystem;
+  }
+
+  /**
+   * Returns current remaining target HP (the HUD counter: 543 -> 0).
+   */
+  public getRemainingTargetHp(): number {
+    return this.board.getTotalRemainingHp();
+  }
+
+  /**
+   * Dispatches the front-most shooter from a queue column into the first available slot.
+   */
+  public dispatchShooter(colIndex: number): {
+    success: boolean;
+    error?: string;
+    events: GameEvent[];
+  } {
+    const events: GameEvent[] = [];
+
+    if (this.status !== 'PLAYING') {
+      return { success: false, error: `Game is not active (status: ${this.status})`, events };
+    }
+
+    if (this.queue.isColumnLocked(colIndex)) {
+      return { success: false, error: `Column ${colIndex} is locked by padlock`, events };
+    }
+
+    if (!this.queue.canDispatch(colIndex)) {
+      return { success: false, error: `Column ${colIndex} is empty or invalid`, events };
+    }
+
+    const targetSlot = this.slotTray.getFirstVacantSlot();
+    if (targetSlot === -1) {
+      return { success: false, error: 'NO_VACANT_SLOTS', events };
+    }
+
+    const { shooter, revealedNext } = this.queue.popHead(colIndex);
+
+    if (revealedNext) {
+      events.push({
+        type: 'MYSTERY_REVEALED',
+        shooterId: revealedNext.id,
+        colIndex,
+        revealedColor: revealedNext.color,
+      });
+    }
+
+    this.slotTray.assignShooter(targetSlot, shooter);
+
+    events.push({
+      type: 'SHOOTER_DISPATCHED',
+      shooterId: shooter.id,
+      fromCol: colIndex,
+      toSlot: targetSlot,
+      color: shooter.color,
+      ammo: shooter.ammo,
+    });
+
+    return { success: true, events };
+  }
+
+  /**
+   * Advances simulation by dt seconds using a fixed 60Hz tick accumulator.
+   */
+  public tick(dt: number = this.fixedTimestep): GameEvent[] {
+    if (this.status !== 'PLAYING') {
+      return [];
+    }
+
+    const events: GameEvent[] = [];
+    this.accumulator += Math.max(0, dt);
+
+    while (this.accumulator >= this.fixedTimestep) {
+      this.accumulator -= this.fixedTimestep;
+      this.totalTicks++;
+
+      const stepEvents = this.stepFixedTimestep();
+      events.push(...stepEvents);
+
+      if (this.status !== 'PLAYING') {
+        break;
+      }
+    }
+
+    return events;
+  }
+
+  /**
+   * Executes exactly one 60Hz tick.
+   */
+  private stepFixedTimestep(): GameEvent[] {
+    const events: GameEvent[] = [];
+
+    // 1. Tick cooldowns in slot tray
+    this.slotTray.tickCooldowns();
+
+    // 2. Advance bullets
+    const bulletEvents = this.bulletSystem.update(this.board, this.slotTray.capacity);
+    events.push(...bulletEvents);
+
+    // Check if any destroyed cube dropped a key
+    for (const evt of bulletEvents) {
+      if (evt.type === 'CUBE_DESTROYED' && evt.droppedKey) {
+        const unlockedCols = this.queue.addKey();
+        for (const colIdx of unlockedCols) {
+          events.push({
+            type: 'COLUMN_UNLOCKED',
+            colIndex: colIdx,
+          });
+        }
+      }
+    }
+
+    // 3. Evaluate firing for ready shooters in slots
+    const fireIntervalTicks = Math.max(1, Math.round(60 / this.config.fireRatePerSec));
+
+    for (let slotIdx = 0; slotIdx < this.slotTray.capacity; slotIdx++) {
+      if (!this.slotTray.isSlotReadyToFire(slotIdx)) {
+        continue;
+      }
+
+      const slotState = this.slotTray.getSlot(slotIdx);
+      const shooter = slotState.shooter!;
+
+      // Independent target selection per shooter
+      const target = this.board.selectTarget(
+        shooter.color,
+        slotIdx,
+        this.slotTray.capacity,
+        this.config.targetSelection,
+        this.config.targetingMode
+      );
+
+      if (target !== null) {
+        // Spawn bullet
+        const { event: bulletFiredEvent } = this.bulletSystem.spawnBullet(
+          slotIdx,
+          this.slotTray.capacity,
+          shooter.id,
+          shooter.color,
+          target,
+          this.board.columns,
+          this.board.rows
+        );
+        events.push(bulletFiredEvent);
+
+        // Decrement ammo
+        const { remainingAmmo, depleted } = this.slotTray.decrementAmmo(slotIdx, 1);
+        events.push({
+          type: 'SHOOTER_AMMO_CHANGED',
+          slotIndex: slotIdx,
+          shooterId: shooter.id,
+          remainingAmmo,
+        });
+
+        // Set cooldown
+        this.slotTray.setCooldown(slotIdx, fireIntervalTicks);
+
+        // If depleted, pop out and free the slot
+        if (depleted) {
+          events.push({
+            type: 'SHOOTER_DEPLETED',
+            slotIndex: slotIdx,
+            shooterId: shooter.id,
+          });
+
+          this.slotTray.freeSlot(slotIdx);
+          events.push({
+            type: 'SLOT_FREED',
+            slotIndex: slotIdx,
+          });
+        }
+      }
+    }
+
+    // 4. Check End-Game Conditions
+    // Win Condition: All target cubes destroyed
+    if (this.board.isCleared()) {
+      this.status = 'WON';
+      events.push({
+        type: 'LEVEL_WON',
+        totalTicks: this.totalTicks,
+      });
+      return events;
+    }
+
+    // Lose Condition A: Slot Jam
+    if (this.slotTray.isFull()) {
+      let anyCanFire = false;
+      for (const slot of this.slotTray.getOccupiedSlots()) {
+        const matchingTargets = this.board.getExposedCubesByColor(slot.shooter!.color);
+        if (matchingTargets.length > 0) {
+          anyCanFire = true;
+          break;
+        }
+      }
+
+      // If no slot can fire and no bullets are in-flight that might clear cubes
+      if (!anyCanFire && this.bulletSystem.getActiveBullets().length === 0) {
+        this.status = 'LOST';
+        this.lossReason = 'SLOT_JAM';
+        events.push({
+          type: 'LEVEL_LOST',
+          reason: 'SLOT_JAM',
+          totalTicks: this.totalTicks,
+        });
+        return events;
+      }
+    }
+
+    // Lose Condition B: Ammo Exhaustion (soft-lock prevention)
+    if (
+      this.config.ammoExhaustionLoss &&
+      this.queue.isEmpty() &&
+      this.slotTray.isEmpty() &&
+      this.bulletSystem.getActiveBullets().length === 0 &&
+      !this.board.isCleared()
+    ) {
+      this.status = 'LOST';
+      this.lossReason = 'AMMO_EXHAUSTED';
+      events.push({
+        type: 'LEVEL_LOST',
+        reason: 'AMMO_EXHAUSTED',
+        totalTicks: this.totalTicks,
+      });
+      return events;
+    }
+
+    return events;
+  }
+
+  private validateLevelData(level: LevelData): void {
+    if (!level || typeof level !== 'object') {
+      throw new Error('LevelData must be a defined object.');
+    }
+
+    if (!level.board || level.board.columns <= 0 || level.board.rows <= 0) {
+      throw new Error(`Invalid level board dimensions: ${level.board?.columns}x${level.board?.rows}.`);
+    }
+
+    if (!Array.isArray(level.board.cubes) || level.board.cubes.length === 0) {
+      throw new Error('Level board must contain at least one cube.');
+    }
+
+    if (!level.queue || level.queue.columnCount <= 0 || level.queue.stackDepth <= 0) {
+      throw new Error(`Invalid level queue dimensions: ${level.queue?.columnCount}x${level.queue?.stackDepth}.`);
+    }
+
+    if (!Array.isArray(level.queue.columns) || level.queue.columns.length !== level.queue.columnCount) {
+      throw new Error(
+        `Queue column array length (${level.queue.columns?.length}) does not match columnCount (${level.queue.columnCount}).`
+      );
+    }
+
+    // Check padlock key availability: if any column is locked, ensure keys exist on board
+    let totalKeysRequired = 0;
+    for (const col of level.queue.columns) {
+      if (col.isLocked) {
+        totalKeysRequired += (col.requiredKeys ?? 1) - (col.collectedKeys ?? 0);
+      }
+    }
+
+    if (totalKeysRequired > 0) {
+      const keysOnBoard = level.board.cubes.filter((c) => Boolean(c.hasKey)).length;
+      if (keysOnBoard < totalKeysRequired) {
+        throw new Error(
+          `Level configuration error: locked queue requires ${totalKeysRequired} key(s), but board only contains ${keysOnBoard} key(s).`
+        );
+      }
+    }
+  }
+}

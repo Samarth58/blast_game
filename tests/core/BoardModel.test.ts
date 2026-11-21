@@ -1,0 +1,113 @@
+import { describe, it, expect } from 'vitest';
+import { BoardModel } from '../../src/core/BoardModel';
+import { CubeDef } from '../../src/core/types';
+
+describe('BoardModel', () => {
+  const createTestCubes = (): CubeDef[] => [
+    { id: 'c_0_0', color: 'blue', hp: 1, maxHp: 1, col: 0, row: 0 },
+    { id: 'c_0_1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 1 },
+    { id: 'c_0_2', color: 'yellow', hp: 20, maxHp: 20, col: 0, row: 2, isObstacle: true },
+    { id: 'c_1_0', color: 'red', hp: 1, maxHp: 1, col: 1, row: 0 },
+    { id: 'c_1_1', color: 'blue', hp: 1, maxHp: 1, col: 1, row: 1, hasKey: true },
+  ];
+
+  it('initializes grid and calculates total remaining HP', () => {
+    const board = new BoardModel({ columns: 2, rows: 3 }, createTestCubes(), false);
+    expect(board.columns).toBe(2);
+    expect(board.rows).toBe(3);
+    expect(board.getRemainingCubeCount()).toBe(5);
+    // Total HP = 1 + 1 + 20 + 1 + 1 = 24
+    expect(board.getTotalRemainingHp()).toBe(24);
+    expect(board.isCleared()).toBe(false);
+  });
+
+  it('correctly queries bottom-exposed cubes', () => {
+    const board = new BoardModel({ columns: 2, rows: 3 }, createTestCubes(), false);
+    const exposed = board.getExposedCubes();
+
+    // Col 0 bottom-most is row 2 (yellow obstacle)
+    // Col 1 bottom-most is row 1 (blue key cube)
+    expect(exposed.map((c) => c.id)).toEqual(['c_0_2', 'c_1_1']);
+  });
+
+  it('preserves static gaps when boardGravity is false', () => {
+    const board = new BoardModel({ columns: 2, rows: 3 }, createTestCubes(), false);
+
+    // Damage bottom cube c_0_2 until destroyed (20 HP)
+    const result = board.damageCube('c_0_2', 20);
+    expect(result.destroyed).toBe(true);
+    expect(result.remainingHp).toBe(0);
+
+    // Cube at row 2 is now null (gap)
+    expect(board.getCubeAt(0, 2)).toBeNull();
+
+    // Cube at row 1 remains at row 1! Does NOT fall!
+    const cubeAtRow1 = board.getCubeAt(0, 1);
+    expect(cubeAtRow1).not.toBeNull();
+    expect(cubeAtRow1?.id).toBe('c_0_1');
+    expect(cubeAtRow1?.row).toBe(1);
+
+    // Newly exposed cube in col 0 is now row 1
+    const newExposed = board.getExposedCubes();
+    expect(newExposed.map((c) => c.id)).toEqual(['c_0_1', 'c_1_1']);
+  });
+
+  it('collapses columns downward when boardGravity is true', () => {
+    const board = new BoardModel({ columns: 2, rows: 3 }, createTestCubes(), true);
+
+    // Destroy bottom cube c_0_2
+    board.damageCube('c_0_2', 20);
+
+    // With gravity on, c_0_1 drops from row 1 to row 2, and c_0_0 drops from row 0 to row 1
+    const droppedCube1 = board.getCubeAt(0, 2);
+    expect(droppedCube1?.id).toBe('c_0_1');
+    expect(droppedCube1?.row).toBe(2);
+
+    const droppedCube0 = board.getCubeAt(0, 1);
+    expect(droppedCube0?.id).toBe('c_0_0');
+    expect(droppedCube0?.row).toBe(1);
+
+    expect(board.getCubeAt(0, 0)).toBeNull();
+  });
+
+  it('drops key when cube with hasKey is destroyed', () => {
+    const board = new BoardModel({ columns: 2, rows: 3 }, createTestCubes(), false);
+    const result = board.damageCube('c_1_1', 1);
+    expect(result.destroyed).toBe(true);
+    expect(result.droppedKey).toBe(true);
+  });
+
+  it('selects target correctly under lowest-y, closest-distance, and left-to-right rules', () => {
+    const cubes: CubeDef[] = [
+      { id: 'c_0_1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 1 },
+      { id: 'c_2_3', color: 'yellow', hp: 1, maxHp: 1, col: 2, row: 3 },
+      { id: 'c_4_2', color: 'yellow', hp: 1, maxHp: 1, col: 4, row: 2 },
+    ];
+    const board = new BoardModel({ columns: 5, rows: 5 }, cubes, false);
+
+    // lowest-y should select c_2_3 because row 3 is the highest row index
+    const lowestYTarget = board.selectTarget('yellow', 0, 5, 'lowest-y', 'board-wide');
+    expect(lowestYTarget?.id).toBe('c_2_3');
+
+    // left-to-right should select c_0_1 because col 0 is leftmost
+    const leftToRightTarget = board.selectTarget('yellow', 4, 5, 'left-to-right', 'board-wide');
+    expect(leftToRightTarget?.id).toBe('c_0_1');
+
+    // lane-bound: slot 0 corresponds to col 0
+    const laneBoundTarget0 = board.selectTarget('yellow', 0, 5, 'lowest-y', 'lane-bound');
+    expect(laneBoundTarget0?.id).toBe('c_0_1');
+
+    // lane-bound: slot 4 corresponds to col 4
+    const laneBoundTarget4 = board.selectTarget('yellow', 4, 5, 'lowest-y', 'lane-bound');
+    expect(laneBoundTarget4?.id).toBe('c_4_2');
+  });
+
+  it('throws on out-of-bounds cube coordinates', () => {
+    const badCubes: CubeDef[] = [
+      { id: 'bad', color: 'blue', hp: 1, maxHp: 1, col: 10, row: 0 },
+    ];
+    expect(() => new BoardModel({ columns: 5, rows: 5 }, badCubes, false)).toThrow(
+      /out of board bounds/
+    );
+  });
+});
