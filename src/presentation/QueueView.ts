@@ -1,0 +1,183 @@
+import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { QueueColumnDef, ShooterDef } from '../core/types';
+import { GraphicAssets } from './GraphicAssets';
+import { PRESENTATION_LAYOUT } from './theme';
+
+export interface QueueViewOptions {
+  columnCount: number;
+  stackDepth?: number;
+  colGap?: number;
+  rowGap?: number;
+}
+
+/**
+ * Procedural Queue View rendering waiting shooters in configurable columns.
+ * Highlights accessible head shooters, supports mystery reveal blocks,
+ * and renders padlocks on locked columns.
+ */
+export class QueueView extends Container {
+  public readonly columnCount: number;
+  public readonly stackDepth: number;
+  public readonly colWidth: number;
+  public readonly blockHeight: number;
+  public readonly colGap: number;
+  public readonly rowGap: number;
+  public readonly startX: number;
+  public readonly startY: number;
+
+  private backgroundGfx: Graphics;
+  private columnsContainer: Container;
+  private padlockSprites = new Map<number, Container>();
+  private shooterSprites = new Map<string, Container>();
+
+  constructor(options: QueueViewOptions) {
+    super();
+    this.columnCount = options.columnCount;
+    this.stackDepth = options.stackDepth ?? 4;
+    this.colGap = options.colGap ?? 12;
+    this.rowGap = options.rowGap ?? 10;
+
+    const bounds = PRESENTATION_LAYOUT.queueBounds;
+
+    // Background card surface (Zone 3)
+    this.backgroundGfx = new Graphics();
+    this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 14);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
+    this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.cardBorder });
+    this.addChild(this.backgroundGfx);
+
+    // Dynamic column width calculation
+    const availableW = bounds.width - 24;
+    this.colWidth = Math.floor((availableW - this.colGap * (this.columnCount - 1)) / this.columnCount);
+    this.blockHeight = 58;
+
+    const totalGridW = this.columnCount * this.colWidth + (this.columnCount - 1) * this.colGap;
+    this.startX = bounds.x + Math.floor((bounds.width - totalGridW) / 2);
+    this.startY = bounds.y + 20;
+
+    this.columnsContainer = new Container();
+    this.addChild(this.columnsContainer);
+  }
+
+  /**
+   * Synchronizes visual queue with a read-only snapshot of columns.
+   */
+  public update(columns: ReadonlyArray<Readonly<QueueColumnDef>>): void {
+    const activeShooterIds = new Set<string>();
+
+    for (let c = 0; c < columns.length; c++) {
+      const col = columns[c];
+      const colX = this.startX + c * (this.colWidth + this.colGap);
+
+      // Render shooters in this column from back to front
+      for (let r = 0; r < col.shooters.length; r++) {
+        const shooter = col.shooters[r];
+        const isHead = r === 0 && !col.isLocked;
+        activeShooterIds.add(shooter.id);
+
+        const blockY = this.startY + r * (this.blockHeight + this.rowGap);
+        let sprite = this.shooterSprites.get(shooter.id);
+
+        if (!sprite) {
+          sprite = this.createQueueShooterSprite(shooter, isHead);
+          this.shooterSprites.set(shooter.id, sprite);
+          this.columnsContainer.addChild(sprite);
+        }
+
+        sprite.x = colX;
+        sprite.y = blockY;
+        // Non-head shooters have slight opacity damping to guide focus to head
+        sprite.alpha = isHead ? 1.0 : 0.72;
+      }
+
+      // Padlock overlay for locked columns
+      let padlock = this.padlockSprites.get(c);
+      if (col.isLocked) {
+        if (!padlock) {
+          padlock = this.createPadlockOverlay();
+          this.padlockSprites.set(c, padlock);
+          this.columnsContainer.addChild(padlock);
+        }
+        padlock.x = colX + (this.colWidth - 44) / 2;
+        padlock.y = this.startY + 24;
+      } else if (padlock) {
+        this.columnsContainer.removeChild(padlock);
+        padlock.destroy({ children: true });
+        this.padlockSprites.delete(c);
+      }
+    }
+
+    // Clean up dispatched shooters
+    for (const [id, sprite] of this.shooterSprites.entries()) {
+      if (!activeShooterIds.has(id)) {
+        this.columnsContainer.removeChild(sprite);
+        sprite.destroy({ children: true });
+        this.shooterSprites.delete(id);
+      }
+    }
+  }
+
+  private createQueueShooterSprite(shooter: Readonly<ShooterDef>, isHead: boolean): Container {
+    const container = new Container();
+
+    // Shared GraphicsContext for shooter block
+    const ctx = GraphicAssets.getShooterContext(
+      shooter.color,
+      this.colWidth,
+      this.blockHeight,
+      Boolean(shooter.isMystery)
+    );
+    const gfx = new Graphics(ctx);
+    container.addChild(gfx);
+
+    if (shooter.isMystery) {
+      // Question mark for mystery blocks
+      const qStyle = new TextStyle({
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: 20,
+        fontWeight: 'bold',
+        fill: 0x94a3b8,
+      });
+      const qText = new Text({ text: '?', style: qStyle });
+      qText.anchor.set(0.5);
+      qText.x = this.colWidth / 2;
+      qText.y = this.blockHeight / 2 + 2;
+      container.addChild(qText);
+    } else {
+      // Ammo Badge
+      const ammoStyle = new TextStyle({
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: isHead ? 16 : 14,
+        fontWeight: 'bold',
+        fill: isHead ? 0xffffff : 0x94a3b8,
+      });
+      const ammoText = new Text({ text: `${shooter.ammo}`, style: ammoStyle });
+      ammoText.label = 'ammoBadge';
+      ammoText.anchor.set(0.5);
+      ammoText.x = this.colWidth * 0.65;
+      ammoText.y = this.blockHeight * 0.54;
+      container.addChild(ammoText);
+    }
+
+    return container;
+  }
+
+  private createPadlockOverlay(): Container {
+    const container = new Container();
+    const size = 44;
+
+    const padCtx = GraphicAssets.getPadlockContext(size);
+    const padGfx = new Graphics(padCtx);
+    container.addChild(padGfx);
+
+    return container;
+  }
+
+  public getShooterSprite(shooterId: string): Container | undefined {
+    return this.shooterSprites.get(shooterId);
+  }
+
+  public isColumnLocked(colIndex: number): boolean {
+    return this.padlockSprites.has(colIndex);
+  }
+}

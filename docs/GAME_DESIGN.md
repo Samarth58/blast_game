@@ -1,7 +1,7 @@
 # Game Design Specification: Blast Game
 
 > **Reference Application:** *This is Blast!* / *Blast Jam* (`com.kiragan.blastjam`) by VOODOO / Kiragan Games.  
-> **Empirical Evidence Base:** Official Google Play Store listing and verified gameplay video recording of Level 14 & Level 15 (`Record_2026-11-20-06-55-47_(1).mp4`), with frame provenance extracted to `artifacts/reference-frames/`.  
+> **Empirical Evidence Base:** Official Google Play Store listing and verified gameplay video recording of Level 14 & Level 15 (`Record_2026-11-20-06-55-47_(1).mp4`), with frame provenance extracted to [docs/evidence/](file:///D:/blast_game/docs/evidence/).  
 > **Target Platform:** Browser (HTML5 Canvas via PixiJS v8).  
 > **Orientation:** Portrait (540x960 logical viewport, contain-fit).
 
@@ -63,15 +63,17 @@ Every mechanic is strictly classified into one of four classes:
 ```
 
 ### 1.1 Empirical Evidence & Reference Frames
-- **Frame 00:25.9** ([frame_00_25_9_diagonal_and_gaps.png](file:///D:/blast_game/artifacts/reference-frames/frame_00_25_9_diagonal_and_gaps.png)):
+- **Frame 00:25.9** ([frame_00_25_9_diagonal_and_gaps.png](file:///D:/blast_game/docs/evidence/frame_00_25_9_diagonal_and_gaps.png)):
   - **Cross-board diagonal targeting:** Slot 2 Yellow shooter fires diagonally across the board into Column 8.
   - **Top-anchored static grid without gravity:** Disintegrated cubes leave persistent open gaps; remaining cubes do not drop downward.
-- **Frame 00:39.9** ([frame_00_39_9_slot_pop_at_ammo_0.png](file:///D:/blast_game/artifacts/reference-frames/frame_00_39_9_slot_pop_at_ammo_0.png)):
+- **Frame 00:39.9** ([frame_00_39_9_slot_pop_at_ammo_0.png](file:///D:/blast_game/docs/evidence/frame_00_39_9_slot_pop_at_ammo_0.png)):
   - **Slot clearance on ammo 0:** Once a shooter's ammo reaches 0, it pops out and the slot is immediately freed. Gaps on the board remain static.
-- **Frame 01:23.8** ([frame_01_23_8_counter_reaches_0.png](file:///D:/blast_game/artifacts/reference-frames/frame_01_23_8_counter_reaches_0.png)):
+- **Frame 01:23.8** ([frame_01_23_8_counter_reaches_0.png](file:///D:/blast_game/docs/evidence/frame_01_23_8_counter_reaches_0.png)):
   - **Level Victory:** The top-right target counter reaches `0`, triggering the victory screen.
-- **Frame 01:39.8** ([frame_01_39_8_2col_queue_padlock.png](file:///D:/blast_game/artifacts/reference-frames/frame_01_39_8_2col_queue_padlock.png)):
+- **Frame 01:39.8** ([frame_01_39_8_2col_queue_padlock.png](file:///D:/blast_game/docs/evidence/frame_01_39_8_2col_queue_padlock.png)):
   - **Queue geometry & Padlocks:** Level 15 features a 2-column queue with a locked column bearing a padlock, unlocked via golden keys collected from the board.
+- **Ammunition Depletion Timeline** ([badge_timeline.png](file:///D:/blast_game/docs/evidence/badge_timeline.png)):
+  - Shows 20 ammo countdown frames across the 3.71s stream duration.
 
 ### 1.2 Resolution of Inconsistencies & Unresolved Mechanics
 1. **The 543-Counter vs 10x10 Board Hypotheses (Gating BoardView Design):**
