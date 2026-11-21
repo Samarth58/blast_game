@@ -75,6 +75,23 @@ describe('QueueModel', () => {
     expect(queue.peekHead(2)?.id).toBe('s_2_0');
   });
 
+  it('supports lockedColumnUnlock rule all-keys-cleared', () => {
+    const queue = new QueueModel(
+      { columnCount: 3, stackDepth: 2 },
+      createTestColumns(),
+      'all-keys-cleared'
+    );
+    expect(queue.isColumnLocked(2)).toBe(true);
+
+    // If keys remain on board > 0, does not unlock
+    expect(queue.addKey(2)).toEqual([]);
+    expect(queue.isColumnLocked(2)).toBe(true);
+
+    // When 0 keys remain on board, unlocks
+    expect(queue.addKey(0)).toEqual([2]);
+    expect(queue.isColumnLocked(2)).toBe(false);
+  });
+
   it('reveals mystery blocks when they reach the front of the queue', () => {
     const columnsWithMystery: QueueColumnDef[] = [
       {
@@ -92,7 +109,12 @@ describe('QueueModel', () => {
       },
     ];
 
-    const queue = new QueueModel({ columnCount: 1, stackDepth: 2 }, columnsWithMystery);
+    const queue = new QueueModel(
+      { columnCount: 1, stackDepth: 2 },
+      columnsWithMystery,
+      'per-key-count',
+      'on-predecessor-dispatch'
+    );
 
     // Initial front is s_0
     expect(queue.peekHead(0)?.id).toBe('s_0');

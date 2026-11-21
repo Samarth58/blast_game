@@ -82,16 +82,21 @@ describe('BoardModel', () => {
       { id: 'c_0_1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 1 },
       { id: 'c_2_3', color: 'yellow', hp: 1, maxHp: 1, col: 2, row: 3 },
       { id: 'c_4_2', color: 'yellow', hp: 1, maxHp: 1, col: 4, row: 2 },
+      { id: 'c_4_4', color: 'yellow', hp: 1, maxHp: 1, col: 4, row: 4 },
     ];
     const board = new BoardModel({ columns: 5, rows: 5 }, cubes, false);
 
-    // lowest-y should select c_2_3 because row 3 is the highest row index
+    // lowest-y should select c_4_4 because row 4 is the highest row index
     const lowestYTarget = board.selectTarget('yellow', 0, 5, 'lowest-y', 'board-wide');
-    expect(lowestYTarget?.id).toBe('c_2_3');
+    expect(lowestYTarget?.id).toBe('c_4_4');
 
     // left-to-right should select c_0_1 because col 0 is leftmost
     const leftToRightTarget = board.selectTarget('yellow', 4, 5, 'left-to-right', 'board-wide');
     expect(leftToRightTarget?.id).toBe('c_0_1');
+
+    // closest-distance should select c_4_4 when slot is at index 4 (col 4, row 6)
+    const closestTarget = board.selectTarget('yellow', 4, 5, 'closest-distance', 'board-wide');
+    expect(closestTarget?.id).toBe('c_4_4');
 
     // lane-bound: slot 0 corresponds to col 0
     const laneBoundTarget0 = board.selectTarget('yellow', 0, 5, 'lowest-y', 'lane-bound');
@@ -99,7 +104,7 @@ describe('BoardModel', () => {
 
     // lane-bound: slot 4 corresponds to col 4
     const laneBoundTarget4 = board.selectTarget('yellow', 4, 5, 'lowest-y', 'lane-bound');
-    expect(laneBoundTarget4?.id).toBe('c_4_2');
+    expect(laneBoundTarget4?.id).toBe('c_4_4');
   });
 
   it('throws on out-of-bounds cube coordinates', () => {

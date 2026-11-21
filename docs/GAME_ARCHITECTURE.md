@@ -128,15 +128,25 @@ export interface GameEngineConfig {
   jamRule: 'all-slots-blocked' | 'loss-on-no-moves';
   /** Whether empty queue + empty slots with remaining cubes causes loss */
   ammoExhaustionLoss: boolean;
-  /** Projectile fire rate per active shooter (bullets fired per second) */
+  /** Projectile fire rate per active shooter (provisional default: 5, measured: ~5.4) */
   fireRatePerSec: number;
   /** In-flight retargeting if cube is destroyed mid-air */
   inFlightRetarget: boolean;
   /** Multiple shooters of same color contention policy ('independent' approved) */
   contentionPolicy: 'independent' | 'distribute' | 'first-claims';
+  /** Speed of bullets in tiles per second */
+  bulletSpeedTilesPerSec: number;
+  /** Number of active shooter slots in tray */
+  slotCapacity: number;
+  /** Rule for unlocking padlocked queue columns */
+  lockedColumnUnlock: 'per-key-count' | 'all-keys-cleared';
+  /** When mystery shooter reveals true color */
+  mysteryReveal: 'on-predecessor-dispatch' | 'on-reach-head';
+  /** Semantics of HUD counter: total HP vs remaining cells vs destruction work */
+  counterSemantics: 'total-hp' | 'remaining-cells' | 'destruction-work';
 }
 
-export const DEFAULT_CONFIG: GameEngineConfig = {
+export const DEFAULT_GAME_CONFIG: Readonly<GameEngineConfig> = Object.freeze({
   targetingMode: 'board-wide',
   boardGravity: false,
   targetSelection: 'lowest-y',
@@ -145,7 +155,12 @@ export const DEFAULT_CONFIG: GameEngineConfig = {
   fireRatePerSec: 5,
   inFlightRetarget: true,
   contentionPolicy: 'independent',
-};
+  bulletSpeedTilesPerSec: 12,
+  slotCapacity: 5,
+  lockedColumnUnlock: 'per-key-count',
+  mysteryReveal: 'on-predecessor-dispatch',
+  counterSemantics: 'total-hp',
+});
 ```
 
 ---

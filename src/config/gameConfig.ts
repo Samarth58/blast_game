@@ -2,6 +2,9 @@ export type TargetingMode = 'board-wide' | 'lane-bound';
 export type TargetSelectionRule = 'lowest-y' | 'closest-distance' | 'left-to-right';
 export type JamRule = 'all-slots-blocked' | 'loss-on-no-moves';
 export type ContentionPolicy = 'independent' | 'distribute' | 'first-claims';
+export type LockedColumnUnlockRule = 'per-key-count' | 'all-keys-cleared';
+export type MysteryRevealRule = 'on-predecessor-dispatch' | 'on-reach-head';
+export type CounterSemantics = 'total-hp' | 'remaining-cells' | 'destruction-work';
 
 export interface GameEngineConfig {
   /** 'board-wide': shooters target any exposed match across the board; 'lane-bound': vertical column only */
@@ -14,7 +17,7 @@ export interface GameEngineConfig {
   jamRule: JamRule;
   /** Whether empty queue + empty slots with remaining cubes causes loss */
   ammoExhaustionLoss: boolean;
-  /** Projectile fire rate in shots per second per shooter (e.g. 5) */
+  /** Projectile fire rate in shots per second per shooter (provisional default: 5, measured: ~5.4) */
   fireRatePerSec: number;
   /** In-flight retargeting if target cube is destroyed before bullet impact */
   inFlightRetarget: boolean;
@@ -24,6 +27,12 @@ export interface GameEngineConfig {
   bulletSpeedTilesPerSec: number;
   /** Number of active shooter slots in tray (5 approved) */
   slotCapacity: number;
+  /** Rule for unlocking padlocked queue columns: per key collected vs all board keys cleared */
+  lockedColumnUnlock: LockedColumnUnlockRule;
+  /** When mystery shooter reveals true color: on predecessor dispatch vs on reaching head */
+  mysteryReveal: MysteryRevealRule;
+  /** Semantics of HUD counter: total HP vs remaining cells vs destruction work */
+  counterSemantics: CounterSemantics;
 }
 
 export const DEFAULT_GAME_CONFIG: Readonly<GameEngineConfig> = Object.freeze({
@@ -37,6 +46,9 @@ export const DEFAULT_GAME_CONFIG: Readonly<GameEngineConfig> = Object.freeze({
   contentionPolicy: 'independent',
   bulletSpeedTilesPerSec: 12,
   slotCapacity: 5,
+  lockedColumnUnlock: 'per-key-count',
+  mysteryReveal: 'on-predecessor-dispatch',
+  counterSemantics: 'total-hp',
 });
 
 export function validateConfig(overrides?: Partial<GameEngineConfig>): GameEngineConfig {
@@ -83,6 +95,18 @@ export function validateConfig(overrides?: Partial<GameEngineConfig>): GameEngin
 
   if (!Number.isInteger(config.slotCapacity) || config.slotCapacity <= 0) {
     throw new Error(`Invalid slotCapacity: "${config.slotCapacity}". Must be a positive integer.`);
+  }
+
+  if (!['per-key-count', 'all-keys-cleared'].includes(config.lockedColumnUnlock)) {
+    throw new Error(`Invalid lockedColumnUnlock: "${config.lockedColumnUnlock}". Must be 'per-key-count' or 'all-keys-cleared'.`);
+  }
+
+  if (!['on-predecessor-dispatch', 'on-reach-head'].includes(config.mysteryReveal)) {
+    throw new Error(`Invalid mysteryReveal: "${config.mysteryReveal}". Must be 'on-predecessor-dispatch' or 'on-reach-head'.`);
+  }
+
+  if (!['total-hp', 'remaining-cells', 'destruction-work'].includes(config.counterSemantics)) {
+    throw new Error(`Invalid counterSemantics: "${config.counterSemantics}". Must be 'total-hp', 'remaining-cells', or 'destruction-work'.`);
   }
 
   return config;

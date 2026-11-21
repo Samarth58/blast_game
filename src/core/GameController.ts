@@ -22,8 +22,6 @@ export class GameController {
   private status: GameStatus = 'READY';
   private lossReason: LossReason | null = null;
   private totalTicks = 0;
-  private accumulator = 0;
-  private readonly fixedTimestep = 1 / 60; // 60Hz fixed tick rate
 
   constructor(levelData: LevelData, configOverrides?: Partial<GameEngineConfig>) {
     this.config = validateConfig(configOverrides);
@@ -41,7 +39,9 @@ export class GameController {
 
     this.queue = new QueueModel(
       { columnCount: levelData.queue.columnCount, stackDepth: levelData.queue.stackDepth },
-      levelData.queue.columns
+      levelData.queue.columns,
+      this.config.lockedColumnUnlock,
+      this.config.mysteryReveal
     );
 
     this.bulletSystem = new BulletSystem(this.config);
@@ -77,10 +77,22 @@ export class GameController {
   }
 
   /**
-   * Returns current remaining target HP (the HUD counter: 543 -> 0).
+   * Returns current remaining target units based on config.counterSemantics:
+   * - 'total-hp' / 'destruction-work': sum of HP of active cubes
+   * - 'remaining-cells': count of active non-destroyed cubes
+   */
+  public getRemainingTargetUnits(): number {
+    if (this.config.counterSemantics === 'remaining-cells') {
+      return this.board.getRemainingCubeCount();
+    }
+    return this.board.getTotalRemainingHp();
+  }
+
+  /**
+   * Alias for backwards compatibility with HUD tests.
    */
   public getRemainingTargetHp(): number {
-    return this.board.getTotalRemainingHp();
+    return this.getRemainingTargetUnits();
   }
 
   /**
@@ -136,35 +148,16 @@ export class GameController {
   }
 
   /**
-   * Advances simulation by dt seconds using a fixed 60Hz tick accumulator.
+   * Pure fixed-step function advancing simulation by exactly one 1/60s tick.
+   * Core has zero time-accumulator or wall-clock reads.
+   * Calling tick() N times advances the simulation by exactly N discrete steps.
    */
-  public tick(dt: number = this.fixedTimestep): GameEvent[] {
+  public tick(): GameEvent[] {
     if (this.status !== 'PLAYING') {
       return [];
     }
 
-    const events: GameEvent[] = [];
-    this.accumulator += Math.max(0, dt);
-
-    while (this.accumulator >= this.fixedTimestep) {
-      this.accumulator -= this.fixedTimestep;
-      this.totalTicks++;
-
-      const stepEvents = this.stepFixedTimestep();
-      events.push(...stepEvents);
-
-      if (this.status !== 'PLAYING') {
-        break;
-      }
-    }
-
-    return events;
-  }
-
-  /**
-   * Executes exactly one 60Hz tick.
-   */
-  private stepFixedTimestep(): GameEvent[] {
+    this.totalTicks++;
     const events: GameEvent[] = [];
 
     // 1. Tick cooldowns in slot tray
@@ -177,7 +170,11 @@ export class GameController {
     // Check if any destroyed cube dropped a key
     for (const evt of bulletEvents) {
       if (evt.type === 'CUBE_DESTROYED' && evt.droppedKey) {
-        const unlockedCols = this.queue.addKey();
+        const remainingKeysOnBoard = this.board
+          .getAllCubes()
+          .filter((c) => c.hp > 0 && Boolean(c.hasKey)).length;
+
+        const unlockedCols = this.queue.addKey(remainingKeysOnBoard);
         for (const colIdx of unlockedCols) {
           events.push({
             type: 'COLUMN_UNLOCKED',
@@ -198,7 +195,7 @@ export class GameController {
       const slotState = this.slotTray.getSlot(slotIdx);
       const shooter = slotState.shooter!;
 
-      // Independent target selection per shooter
+      // Target selection based on contention policy and targetSelection rule
       const target = this.board.selectTarget(
         shooter.color,
         slotIdx,

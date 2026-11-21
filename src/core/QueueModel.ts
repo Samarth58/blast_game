@@ -1,4 +1,5 @@
 import { QueueColumnDef, ShooterDef } from './types';
+import { LockedColumnUnlockRule, MysteryRevealRule } from '../config/gameConfig';
 
 export interface QueueDimensions {
   columnCount: number;
@@ -8,9 +9,16 @@ export interface QueueDimensions {
 export class QueueModel {
   public readonly columnCount: number;
   public readonly stackDepth: number;
+  public readonly lockedColumnUnlockRule: LockedColumnUnlockRule;
+  public readonly mysteryRevealRule: MysteryRevealRule;
   private columns: QueueColumnDef[];
 
-  constructor(dimensions: QueueDimensions, initialColumns: QueueColumnDef[]) {
+  constructor(
+    dimensions: QueueDimensions,
+    initialColumns: QueueColumnDef[],
+    lockedColumnUnlockRule: LockedColumnUnlockRule = 'per-key-count',
+    mysteryRevealRule: MysteryRevealRule = 'on-predecessor-dispatch'
+  ) {
     if (dimensions.columnCount <= 0 || dimensions.stackDepth <= 0) {
       throw new Error(
         `Invalid queue dimensions: ${dimensions.columnCount}x${dimensions.stackDepth}. Must be positive.`
@@ -24,6 +32,8 @@ export class QueueModel {
 
     this.columnCount = dimensions.columnCount;
     this.stackDepth = dimensions.stackDepth;
+    this.lockedColumnUnlockRule = lockedColumnUnlockRule;
+    this.mysteryRevealRule = mysteryRevealRule;
 
     // Deep-clone column definitions and validate
     this.columns = initialColumns.map((col, colIdx) => {
@@ -104,6 +114,7 @@ export class QueueModel {
     if (col.shooters.length > 0) {
       const nextShooter = col.shooters[0];
       if (nextShooter.isMystery) {
+        // Both 'on-predecessor-dispatch' and 'on-reach-head' reveal when it becomes head
         nextShooter.isMystery = false;
         if (nextShooter.mysteryRevealedColor) {
           nextShooter.color = nextShooter.mysteryRevealedColor;
@@ -121,16 +132,24 @@ export class QueueModel {
   /**
    * Applies a collected key to unlock padlocks. Returns list of column indices unlocked.
    */
-  public addKey(): number[] {
+  public addKey(totalKeysRemainingOnBoard: number = 0): number[] {
     const unlockedCols: number[] = [];
 
     for (let c = 0; c < this.columns.length; c++) {
       const col = this.columns[c];
       if (col.isLocked) {
-        col.collectedKeys = (col.collectedKeys ?? 0) + 1;
-        if (col.collectedKeys >= (col.requiredKeys ?? 1)) {
-          col.isLocked = false;
-          unlockedCols.push(c);
+        if (this.lockedColumnUnlockRule === 'all-keys-cleared') {
+          if (totalKeysRemainingOnBoard === 0) {
+            col.isLocked = false;
+            unlockedCols.push(c);
+          }
+        } else {
+          // 'per-key-count' default
+          col.collectedKeys = (col.collectedKeys ?? 0) + 1;
+          if (col.collectedKeys >= (col.requiredKeys ?? 1)) {
+            col.isLocked = false;
+            unlockedCols.push(c);
+          }
         }
       }
     }

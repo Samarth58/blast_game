@@ -47,7 +47,7 @@ M1: Project Setup & PixiJS Viewport (Contain-Fit Scaling)
   - Implement `BoardModel`: manages configurable grid/layer matrix, queries exposed cubes per column (unobstructed from bottom), handles hit points/destruction, and preserves static gaps (or column drops if `boardGravity: true`).
   - Implement `SlotTrayModel`: manages exactly 5 active slots, validates shooter assignment, tracks ammo countdown, and frees slots when ammo reaches 0.
   - Implement `QueueModel`: manages waiting shooters with level-configurable column count, stack depth, head-of-column accessibility, locked padlock columns (unlockable by keys), and mystery reveals.
-  - Implement `GameController`: orchestrates fixed 60Hz tick loop accumulator, discrete bullet simulation, deterministic event emission, and both lose conditions (Slot Jam & Ammo Exhaustion) + Win condition.
+  - Implement `GameController`: pure fixed-step tick function (one 1/60s step, zero wall-clock reads or accumulator in core), discrete bullet simulation, deterministic event emission, and both lose conditions (Slot Jam & Ammo Exhaustion) + Win condition.
   - Write comprehensive Vitest unit test suites covering exposure, ammo depletion, slot pop, jam detection, ammo exhaustion, invalid config validation, and golden replay determinism.
 - **Dependencies:** Milestone 1.
 - **Expected Result:** 100% test-verified game models operating completely headlessly in Node.js / Vitest with zero PixiJS imports.

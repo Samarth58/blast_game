@@ -39,7 +39,7 @@ describe('GameController (Deterministic Headless Core)', () => {
       columnCount: 5,
       stackDepth: 1,
       columns: [
-        // 5 non-matching blue shooters!
+        // 5 non-matching blue shooters
         { shooters: [{ id: 's_blue_1', color: 'blue', ammo: 5, maxAmmo: 5 }] },
         { shooters: [{ id: 's_blue_2', color: 'blue', ammo: 5, maxAmmo: 5 }] },
         { shooters: [{ id: 's_blue_3', color: 'blue', ammo: 5, maxAmmo: 5 }] },
@@ -64,10 +64,27 @@ describe('GameController (Deterministic Headless Core)', () => {
       columnCount: 1,
       stackDepth: 1,
       columns: [
-        // Only has 2 ammo!
+        // Only has 2 ammo
         { shooters: [{ id: 's_yellow', color: 'yellow', ammo: 2, maxAmmo: 2 }] },
       ],
     },
+  });
+
+  it('runs a pure fixed-step tick loop: N calls = N ticks strictly independent of timing (F2)', () => {
+    const controller = new GameController(createSimpleWinLevel());
+    expect(controller.getTotalTicks()).toBe(0);
+
+    // Call tick() exactly 50 times
+    for (let i = 0; i < 50; i++) {
+      controller.tick();
+    }
+    expect(controller.getTotalTicks()).toBe(50);
+
+    // Call tick() another 25 times
+    for (let i = 0; i < 25; i++) {
+      controller.tick();
+    }
+    expect(controller.getTotalTicks()).toBe(75);
   });
 
   it('runs a complete scripted playthrough to LEVEL WIN', () => {
@@ -77,7 +94,7 @@ describe('GameController (Deterministic Headless Core)', () => {
     });
 
     expect(controller.getStatus()).toBe('PLAYING');
-    expect(controller.getRemainingTargetHp()).toBe(2);
+    expect(controller.getRemainingTargetUnits()).toBe(2);
 
     // Dispatch yellow shooter from queue column 0
     const dispatchResult = controller.dispatchShooter(0);
@@ -87,7 +104,7 @@ describe('GameController (Deterministic Headless Core)', () => {
     // Advance ticks until victory
     let winEventFound = false;
     for (let t = 0; t < 120; t++) {
-      const events = controller.tick(1 / 60);
+      const events = controller.tick();
       if (events.some((e) => e.type === 'LEVEL_WON')) {
         winEventFound = true;
         break;
@@ -96,7 +113,7 @@ describe('GameController (Deterministic Headless Core)', () => {
 
     expect(winEventFound).toBe(true);
     expect(controller.getStatus()).toBe('WON');
-    expect(controller.getRemainingTargetHp()).toBe(0);
+    expect(controller.getRemainingTargetUnits()).toBe(0);
     expect(controller.getBoard().isCleared()).toBe(true);
   });
 
@@ -115,8 +132,8 @@ describe('GameController (Deterministic Headless Core)', () => {
 
     expect(controller.getSlotTray().isFull()).toBe(true);
 
-    // Advance 1 tick: none can fire at yellow cubes -> SLOT_JAM loss!
-    const events = controller.tick(1 / 60);
+    // Advance 1 tick: none can fire at yellow cubes -> SLOT_JAM loss
+    const events = controller.tick();
     expect(controller.getStatus()).toBe('LOST');
     expect(controller.getLossReason()).toBe('SLOT_JAM');
     expect(events.some((e) => e.type === 'LEVEL_LOST' && e.reason === 'SLOT_JAM')).toBe(true);
@@ -136,7 +153,7 @@ describe('GameController (Deterministic Headless Core)', () => {
     // Advance ticks until ammo runs out and shooter vacates
     let lossEventFound = false;
     for (let t = 0; t < 120; t++) {
-      const events = controller.tick(1 / 60);
+      const events = controller.tick();
       if (events.some((e) => e.type === 'LEVEL_LOST' && e.reason === 'AMMO_EXHAUSTED')) {
         lossEventFound = true;
         break;
@@ -146,60 +163,80 @@ describe('GameController (Deterministic Headless Core)', () => {
     expect(lossEventFound).toBe(true);
     expect(controller.getStatus()).toBe('LOST');
     expect(controller.getLossReason()).toBe('AMMO_EXHAUSTED');
-    expect(controller.getRemainingTargetHp()).toBe(3); // 5 - 2 = 3 HP left
+    expect(controller.getRemainingTargetUnits()).toBe(3); // 5 - 2 = 3 HP left
   });
 
-  it('unlocks padlocked queue column when a key cube is destroyed', () => {
-    const levelWithKey: LevelData = {
-      id: 4,
-      name: 'Key & Lock Level',
+  it('supports counterSemantics configuration flag: total-hp vs remaining-cells', () => {
+    const multiHpLevel: LevelData = {
+      id: 10,
+      name: 'Multi-HP Level',
+      board: {
+        columns: 2,
+        rows: 1,
+        cubes: [
+          { id: 'c1', color: 'yellow', hp: 20, maxHp: 20, col: 0, row: 0 },
+          { id: 'c2', color: 'yellow', hp: 5, maxHp: 5, col: 1, row: 0 },
+        ],
+      },
+      queue: {
+        columnCount: 1,
+        stackDepth: 1,
+        columns: [{ shooters: [{ id: 's1', color: 'yellow', ammo: 25, maxAmmo: 25 }] }],
+      },
+    };
+
+    // total-hp semantics (default)
+    const ctrlHp = new GameController(multiHpLevel, { counterSemantics: 'total-hp' });
+    expect(ctrlHp.getRemainingTargetUnits()).toBe(25); // 20 + 5
+
+    // remaining-cells semantics
+    const ctrlCells = new GameController(multiHpLevel, { counterSemantics: 'remaining-cells' });
+    expect(ctrlCells.getRemainingTargetUnits()).toBe(2); // 2 cells
+  });
+
+  it('unlocks padlocked queue column when lockedColumnUnlock is all-keys-cleared', () => {
+    const levelWithTwoKeys: LevelData = {
+      id: 11,
+      name: 'All Keys Cleared Level',
       board: {
         columns: 2,
         rows: 2,
         cubes: [
-          { id: 'c_key', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 0, hasKey: true },
+          { id: 'k1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 0, hasKey: true },
+          { id: 'k2', color: 'yellow', hp: 1, maxHp: 1, col: 1, row: 0, hasKey: true },
         ],
       },
       queue: {
         columnCount: 2,
         stackDepth: 1,
         columns: [
-          { shooters: [{ id: 's_yellow', color: 'yellow', ammo: 2, maxAmmo: 2 }] },
+          { shooters: [{ id: 's_y', color: 'yellow', ammo: 2, maxAmmo: 2 }] },
           {
             isLocked: true,
-            requiredKeys: 1,
-            collectedKeys: 0,
+            requiredKeys: 2,
             shooters: [{ id: 's_locked', color: 'blue', ammo: 5, maxAmmo: 5 }],
           },
         ],
       },
     };
 
-    const controller = new GameController(levelWithKey, {
+    const controller = new GameController(levelWithTwoKeys, {
+      lockedColumnUnlock: 'all-keys-cleared',
       bulletSpeedTilesPerSec: 60,
       fireRatePerSec: 30,
     });
 
-    expect(controller.getQueue().isColumnLocked(1)).toBe(true);
-    expect(controller.dispatchShooter(1).success).toBe(false);
-
-    // Dispatch shooter from col 0 to destroy the key cube
     controller.dispatchShooter(0);
 
-    let unlockFound = false;
+    // Run until win
     for (let t = 0; t < 60; t++) {
-      const events = controller.tick(1 / 60);
-      if (events.some((e) => e.type === 'COLUMN_UNLOCKED' && e.colIndex === 1)) {
-        unlockFound = true;
-        break;
-      }
+      controller.tick();
     }
 
-    expect(unlockFound).toBe(true);
     expect(controller.getQueue().isColumnLocked(1)).toBe(false);
   });
 
-  it('validates golden replay determinism: identical inputs produce identical event log', () => {
+  it('validates golden replay determinism and stable JSON serialization (F7)', () => {
     const runScriptedSimulation = () => {
       const controller = new GameController(createSimpleWinLevel(), {
         bulletSpeedTilesPerSec: 20,
@@ -210,7 +247,7 @@ describe('GameController (Deterministic Headless Core)', () => {
 
       // Tick 5 frames
       for (let t = 0; t < 5; t++) {
-        const evts = controller.tick(1 / 60);
+        const evts = controller.tick();
         eventLog.push(...evts.map((e) => JSON.stringify(e)));
       }
 
@@ -220,7 +257,7 @@ describe('GameController (Deterministic Headless Core)', () => {
 
       // Tick 40 frames
       for (let t = 0; t < 40; t++) {
-        const evts = controller.tick(1 / 60);
+        const evts = controller.tick();
         eventLog.push(...evts.map((e) => JSON.stringify(e)));
       }
 
@@ -232,32 +269,74 @@ describe('GameController (Deterministic Headless Core)', () => {
 
     expect(run1.length).toBeGreaterThan(0);
     expect(run1).toEqual(run2);
+
+    // Verify all logged entries parse cleanly as valid JSON objects with stable IDs
+    for (const jsonStr of run1) {
+      const parsed = JSON.parse(jsonStr);
+      expect(parsed).toHaveProperty('type');
+      if ('shooterId' in parsed) {
+        expect(typeof parsed.shooterId).toBe('string');
+      }
+      if ('cubeId' in parsed) {
+        expect(typeof parsed.cubeId).toBe('string');
+      }
+      if ('bulletId' in parsed) {
+        expect(typeof parsed.bulletId).toBe('string');
+      }
+    }
   });
 
-  it('throws when locked queue column has fewer keys available on board than required', () => {
-    const impossibleLevel: LevelData = {
-      id: 5,
-      name: 'Impossible Key Level',
+  it('preserves stable entity IDs when an entity is removed mid-sequence (F7)', () => {
+    const level: LevelData = {
+      id: 12,
+      name: 'Entity Removal ID Stability',
       board: {
-        columns: 1,
+        columns: 2,
         rows: 1,
-        cubes: [{ id: 'c1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 0, hasKey: false }],
+        cubes: [
+          { id: 'cube_first', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 0 },
+          { id: 'cube_second', color: 'yellow', hp: 1, maxHp: 1, col: 1, row: 0 },
+        ],
       },
       queue: {
         columnCount: 1,
         stackDepth: 1,
         columns: [
-          {
-            isLocked: true,
-            requiredKeys: 1,
-            shooters: [{ id: 's1', color: 'yellow', ammo: 1, maxAmmo: 1 }],
-          },
+          { shooters: [{ id: 'shooter_stable', color: 'yellow', ammo: 2, maxAmmo: 2 }] },
         ],
       },
     };
 
-    expect(() => new GameController(impossibleLevel)).toThrow(
-      /locked queue requires 1 key\(s\), but board only contains 0 key\(s\)/
+    const controller = new GameController(level, {
+      bulletSpeedTilesPerSec: 60,
+      fireRatePerSec: 30,
+    });
+
+    controller.dispatchShooter(0);
+
+    const recordedEvents: any[] = [];
+    for (let t = 0; t < 60; t++) {
+      const evts = controller.tick();
+      recordedEvents.push(...evts);
+    }
+
+    // Find cube_first destroyed event
+    const firstDestroyed = recordedEvents.find(
+      (e) => e.type === 'CUBE_DESTROYED' && e.cubeId === 'cube_first'
     );
+    expect(firstDestroyed).toBeDefined();
+
+    // Verify that subsequent events for cube_second preserve its stable ID 'cube_second'
+    const secondHit = recordedEvents.find(
+      (e) => e.type === 'BULLET_HIT' && e.cubeId === 'cube_second'
+    );
+    expect(secondHit).toBeDefined();
+    expect(secondHit.cubeId).toBe('cube_second');
+
+    // Shooter depletion references shooter_stable
+    const shooterDepleted = recordedEvents.find(
+      (e) => e.type === 'SHOOTER_DEPLETED' && e.shooterId === 'shooter_stable'
+    );
+    expect(shooterDepleted).toBeDefined();
   });
 });

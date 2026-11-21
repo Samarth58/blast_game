@@ -23,14 +23,13 @@ Every mechanic is strictly classified into one of four classes:
 ├──────────────────────────┼─────────────────┼───────────────────────────────────────────┤
 │ Portrait Orientation     │ Confirmed       │ [frame_00_25_9_diagonal_and_gaps.png]     │
 │ 5 Active Shooter Slots   │ Confirmed       │ [frame_00_25_9_diagonal_and_gaps.png]     │
-│ Top Mosaic Board         │ Confirmed       │ Level 14: 10x10 block grid                │
-│ Shooter Ammo Countdown   │ Confirmed       │ [frame_00_25_9_diagonal_and_gaps.png]     │
+│ Top Mosaic Board         │ Confirmed       │ Level 14: 10x10 visible grid face         │
+│ Shooter Badge (Ammo 20)  │ Confirmed (Obs) │ Shooter badge shows "20" in queue/tray    │
 │ Shooter Pop on Zero Ammo │ Confirmed       │ [frame_00_39_9_slot_pop_at_ammo_0.png]    │
 │ Board-Wide Targeting     │ Confirmed       │ [frame_00_25_9_diagonal_and_gaps.png]     │
 │ Static Board (No Gravity)│ Confirmed       │ [frame_00_25_9_diagonal_and_gaps.png],    │
 │                          │                 │ [frame_00_39_9_slot_pop_at_ammo_0.png]    │
-│ Numeric Obstacles (HP)   │ Confirmed       │ Chest with "20" takes 20 hits to break    │
-│ HUD Target Counter (HP)  │ Confirmed       │ [frame_01_23_8_counter_reaches_0.png]     │
+│ HUD Target Counter       │ Confirmed (Obs) │ [frame_01_23_8_counter_reaches_0.png]     │
 │ Keys and Padlocks        │ Confirmed       │ [frame_01_39_8_2col_queue_padlock.png]    │
 ├──────────────────────────┼─────────────────┼───────────────────────────────────────────┤
 │ Jam Lose Condition       │ Unresolved      │ Instant 5-slot block vs No-progress check │
@@ -39,6 +38,8 @@ Every mechanic is strictly classified into one of four classes:
 │ Progress Bar Semantics   │ Unresolved      │ Level 14 counter vs Level 357 fill bar    │
 │ In-Flight Retargeting    │ Unresolved      │ Cube destroyed while bullet is in flight  │
 │ Bullet Contention Policy │ Unresolved      │ Independent selection vs Distributed      │
+│ Board Depth / Structure  │ Unresolved      │ H1 (Layers) vs H2 (Multi-hit) vs H3 (Work)│
+│ Numeric Obstacle HP      │ Unresolved      │ Badge on board obstacles = HP (Provisional│
 ├──────────────────────────┼─────────────────┼───────────────────────────────────────────┤
 │ Targeting Mode           │ Config Prototype│ `config.targetingMode = 'board-wide'`     │
 │ Board Gravity            │ Config Prototype│ `config.boardGravity = false`             │
@@ -47,7 +48,10 @@ Every mechanic is strictly classified into one of four classes:
 │ Ammo Exhaustion Loss     │ Config Prototype│ `config.ammoExhaustionLoss = true`        │
 │ In-Flight Retargeting    │ Config Prototype│ `config.inFlightRetarget = true`          │
 │ Contention Policy        │ Config Prototype│ `config.contentionPolicy = 'independent'` │
-│ Fire Rate                │ Config Prototype│ `config.fireRatePerSec = 5`               │
+│ Fire Rate                │ Config Prototype│ `config.fireRatePerSec = 5` (~5.4 meas.)  │
+│ Counter Semantics        │ Config Prototype│ `config.counterSemantics = 'total-hp'`    │
+│ Padlock Unlock Rule      │ Config Prototype│ `config.lockedColumnUnlock = 'per-key-ct'`│
+│ Mystery Reveal Rule      │ Config Prototype│ `config.mysteryReveal = 'on-pred-disp'`   │
 │ Queue Geometry           │ Level Config    │ `level.queue.columns`, `level.queue.depth`│
 │ Board Dimensions         │ Level Config    │ `level.board.columns`, `level.board.rows` │
 ├──────────────────────────┼─────────────────┼───────────────────────────────────────────┤
@@ -69,17 +73,29 @@ Every mechanic is strictly classified into one of four classes:
   - **Queue geometry & Padlocks:** Level 15 features a 2-column queue with a locked column bearing a padlock, unlocked via golden keys collected from the board.
 
 ### 1.2 Resolution of Inconsistencies & Unresolved Mechanics
-1. **The 543-Counter vs 10x10 Board Inconsistency:**
-   - In Level 14, the board front face displays a 10x10 mosaic (100 visible cubes), yet the top-right HUD counter reads `543`.
-   - **Resolution:** The counter measures **Total Hit Points / Destroyable Target Units** remaining across all voxel layers and multi-hit obstacles on the board, NOT the 2D surface grid cell count. As surface cubes shatter, interior layers (such as purple/black structures behind the yellow duck) are uncovered.
-2. **Numeric Obstacles ("20" Chest):**
-   - The number displayed on obstacles indicates **Hit Points (HP)**.
-   - Each projectile impact inflicts 1 HP of damage, decrementing the displayed badge in lockstep (20 ➔ 19 ➔ ... ➔ 0). Upon receiving 20 impacts, the obstacle breaks completely.
+1. **The 543-Counter vs 10x10 Board Hypotheses (Gating BoardView Design):**
+   - In Level 14, the board front face displays a 10x10 visible grid (100 cells), while the top-right HUD counter reads `543`.
+   - Three candidate hypotheses explain this discrepancy:
+     - **H1 (Layered Board):** Destroying a surface cube reveals a different cube beneath in depth. Status: **Unresolved** (earlier 3D voxel claims are downgraded to unverified pending unambiguous frame evidence).
+     - **H2 (Multi-Hit Targets):** Visible targets require multiple hits before destruction. Status: **Unresolved** (requires direct hit-state evidence).
+     - **H3 (Destruction Work):** Counter represents total remaining destruction work/HP rather than cell count. Status: **Unresolved**.
+   - **Resolution & Prototype Decision:** The pure 2D `BoardModel` is preserved as the provisional prototype. Disputed counter semantics are placed behind `config.counterSemantics: 'total-hp' | 'remaining-cells' | 'destruction-work'` (provisional default: `'total-hp'`). No 3D depth dimension is introduced into the core without verified frame proof.
+
+2. **Shooter Ammo Badge vs Obstacle HP & Measured Fire Rate:**
+   - **Shooter Ammo Badge (Confirmed):** Shooter blocks in the queue and tray display numeric badges (e.g. "20"), decrementing with each shot fired until reaching 0.
+   - **Board Obstacle HP (Provisional Assumption):** The hypothesis that numeric badges on board obstacles represent HP is an **Unresolved / Provisional Assumption**.
+   - **Measured Fire Rate:** Video analysis of Slot 2 Yellow shooter stream (36.2s to 39.9s) reveals 20 shots fired across 119 frames at 32.08 FPS (elapsed time: 3.71s), yielding a measured rate of **~5.39 shots/sec**. Governed by `config.fireRatePerSec = 5` (provisional default: 5).
+
 3. **Shooter Jam Rule (Unresolved / Config-Gated):**
    - In the reference gameplay video, the player plays adeptly and never fills all 5 slots with unmatchable shooters, so a Jam Game Over screen is never directly observed.
    - Therefore, Shooter Jam is classified as **Unresolved** and implemented under the configurable prototype assumption `config.jamRule = 'all-slots-blocked'`.
+
 4. **Contention Policy:**
    - Multiple shooters of the same color select targets **independently** (`config.contentionPolicy = 'independent'`), without global distribution coordination. Each shooter evaluates exposed targets matching its color based on `config.targetSelection`.
+
+5. **Padlock & Mystery Reveal Rules:**
+   - **Locked Columns:** Governed by `config.lockedColumnUnlock: 'per-key-count' | 'all-keys-cleared'` (provisional default: `'per-key-count'`).
+   - **Mystery Reveal:** Governed by `config.mysteryReveal: 'on-predecessor-dispatch' | 'on-reach-head'` (provisional default: `'on-predecessor-dispatch'`).
 
 ---
 
