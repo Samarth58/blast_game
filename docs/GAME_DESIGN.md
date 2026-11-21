@@ -39,7 +39,8 @@ Every mechanic is strictly classified into one of four classes:
 │ In-Flight Retargeting    │ Unresolved      │ Cube destroyed while bullet is in flight  │
 │ Bullet Contention Policy │ Unresolved      │ Independent selection vs Distributed      │
 │ Board Depth / Structure  │ Unresolved      │ H1 (Layers) vs H2 (Multi-hit) vs H3 (Work)│
-│ Numeric Obstacle HP      │ Unresolved      │ Badge on board obstacles = HP (Provisional│
+│ Numeric Obstacle HP      │ Confirmed (Obs) │ Official Level 102/160 store images;     │
+│                          │ (Semantics Unres│ Semantics unresolved (HP vs hits vs work)│
 ├──────────────────────────┼─────────────────┼───────────────────────────────────────────┤
 │ Targeting Mode           │ Config Prototype│ `config.targetingMode = 'board-wide'`     │
 │ Board Gravity            │ Config Prototype│ `config.boardGravity = false`             │
@@ -48,9 +49,9 @@ Every mechanic is strictly classified into one of four classes:
 │ Ammo Exhaustion Loss     │ Config Prototype│ `config.ammoExhaustionLoss = true`        │
 │ In-Flight Retargeting    │ Config Prototype│ `config.inFlightRetarget = true`          │
 │ Contention Policy        │ Config Prototype│ `config.contentionPolicy = 'independent'` │
-│ Fire Rate                │ Config Prototype│ `config.fireRatePerSec = 5` (~5.4 meas.)  │
+│ Fire Rate                │ Config Prototype│ `config.fireRatePerSec = 5` (~5.39 ammo/s)│
 │ Counter Semantics        │ Config Prototype│ `config.counterSemantics = 'total-hp'`    │
-│ Padlock Unlock Rule      │ Config Prototype│ `config.lockedColumnUnlock = 'per-key-ct'`│
+│ Padlock Unlock Rule      │ Config Prototype│ `config.lockedColumnUnlock = 'all-keys'`  │
 │ Mystery Reveal Rule      │ Config Prototype│ `config.mysteryReveal = 'on-pred-disp'`   │
 │ Queue Geometry           │ Level Config    │ `level.queue.columns`, `level.queue.depth`│
 │ Board Dimensions         │ Level Config    │ `level.board.columns`, `level.board.rows` │
@@ -81,20 +82,20 @@ Every mechanic is strictly classified into one of four classes:
      - **H3 (Destruction Work):** Counter represents total remaining destruction work/HP rather than cell count. Status: **Unresolved**.
    - **Resolution & Prototype Decision:** The pure 2D `BoardModel` is preserved as the provisional prototype. Disputed counter semantics are placed behind `config.counterSemantics: 'total-hp' | 'remaining-cells' | 'destruction-work'` (provisional default: `'total-hp'`). No 3D depth dimension is introduced into the core without verified frame proof.
 
-2. **Shooter Ammo Badge vs Obstacle HP & Measured Fire Rate:**
+2. **Shooter Ammo Badge vs Obstacle Badges & Measured Fire Rate:**
    - **Shooter Ammo Badge (Confirmed):** Shooter blocks in the queue and tray display numeric badges (e.g. "20"), decrementing with each shot fired until reaching 0.
-   - **Board Obstacle HP (Provisional Assumption):** The hypothesis that numeric badges on board obstacles represent HP is an **Unresolved / Provisional Assumption**.
-   - **Measured Fire Rate:** Video analysis of Slot 2 Yellow shooter stream (36.2s to 39.9s) reveals 20 shots fired across 119 frames at 32.08 FPS (elapsed time: 3.71s), yielding a measured rate of **~5.39 shots/sec**. Governed by `config.fireRatePerSec = 5` (provisional default: 5).
+   - **Numbered Board Blocks (Confirmed Observation; Semantics Unresolved):** Numbered badges on board blocks are **Confirmed** from direct observation in official Level 102 and Level 160 still images. Their semantics remain **Unresolved** (e.g. whether the badge represents hit points, damage resistance, or hits required). The absence of visible badges in Level 14 does not invalidate the Level 102/160 evidence.
+   - **Measured Depletion Rate & Fire Rate Assumption:** Video analysis of Slot 2 Yellow shooter stream (36.2s to 39.9s) reveals that 20 ammo units were depleted across 119 frames at 32.08 FPS (elapsed time: 3.71s), yielding an observed ammunition-depletion rate of **~5.39 ammo/sec**. `config.fireRatePerSec = 5` is a **Configurable Prototype Assumption** approximating this observed depletion rate (assuming 1 ammo = 1 projectile). This does not represent confirmed individual ball impact timestamps or prove chest HP.
 
 3. **Shooter Jam Rule (Unresolved / Config-Gated):**
    - In the reference gameplay video, the player plays adeptly and never fills all 5 slots with unmatchable shooters, so a Jam Game Over screen is never directly observed.
    - Therefore, Shooter Jam is classified as **Unresolved** and implemented under the configurable prototype assumption `config.jamRule = 'all-slots-blocked'`.
 
 4. **Contention Policy:**
-   - Multiple shooters of the same color select targets **independently** (`config.contentionPolicy = 'independent'`), without global distribution coordination. Each shooter evaluates exposed targets matching its color based on `config.targetSelection`.
+   - Multiple shooters of the same color select targets **independently** (`config.contentionPolicy = 'independent'`), without global distribution coordination. Each shooter evaluates exposed targets matching its color based on `config.targetSelection`. Supported alternative: `'distribute'`.
 
 5. **Padlock & Mystery Reveal Rules:**
-   - **Locked Columns:** Governed by `config.lockedColumnUnlock: 'per-key-count' | 'all-keys-cleared'` (provisional default: `'per-key-count'`).
+   - **Locked Columns:** Governed by `config.lockedColumnUnlock: 'all-keys-cleared' | 'per-key-count'` (approved default: `'all-keys-cleared'`).
    - **Mystery Reveal:** Governed by `config.mysteryReveal: 'on-predecessor-dispatch' | 'on-reach-head'` (provisional default: `'on-predecessor-dispatch'`).
 
 ---

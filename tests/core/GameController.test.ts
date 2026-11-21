@@ -236,6 +236,49 @@ describe('GameController (Deterministic Headless Core)', () => {
     expect(controller.getQueue().isColumnLocked(1)).toBe(false);
   });
 
+  it('unlocks padlocked queue column when lockedColumnUnlock is per-key-count', () => {
+    const levelWithTwoKeys: LevelData = {
+      id: 111,
+      name: 'Per Key Count Level',
+      board: {
+        columns: 2,
+        rows: 2,
+        cubes: [
+          { id: 'k1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 0, hasKey: true },
+          { id: 'k2', color: 'yellow', hp: 1, maxHp: 1, col: 1, row: 0, hasKey: true },
+        ],
+      },
+      queue: {
+        columnCount: 2,
+        stackDepth: 1,
+        columns: [
+          { shooters: [{ id: 's_y', color: 'yellow', ammo: 2, maxAmmo: 2 }] },
+          {
+            isLocked: true,
+            requiredKeys: 1, // Only requires 1 key!
+            shooters: [{ id: 's_locked', color: 'blue', ammo: 5, maxAmmo: 5 }],
+          },
+        ],
+      },
+    };
+
+    const controller = new GameController(levelWithTwoKeys, {
+      lockedColumnUnlock: 'per-key-count',
+      bulletSpeedTilesPerSec: 60,
+      fireRatePerSec: 30,
+    });
+
+    controller.dispatchShooter(0);
+
+    // Run until first key collected
+    for (let t = 0; t < 30; t++) {
+      controller.tick();
+    }
+
+    // With per-key-count and requiredKeys=1, column 1 should unlock after collecting 1 key
+    expect(controller.getQueue().isColumnLocked(1)).toBe(false);
+  });
+
   it('validates golden replay determinism and stable JSON serialization (F7)', () => {
     const runScriptedSimulation = () => {
       const controller = new GameController(createSimpleWinLevel(), {
@@ -270,10 +313,12 @@ describe('GameController (Deterministic Headless Core)', () => {
     expect(run1.length).toBeGreaterThan(0);
     expect(run1).toEqual(run2);
 
-    // Verify all logged entries parse cleanly as valid JSON objects with stable IDs
+    // Verify all logged entries parse cleanly as valid JSON objects with stable IDs and simulation tick
     for (const jsonStr of run1) {
       const parsed = JSON.parse(jsonStr);
       expect(parsed).toHaveProperty('type');
+      expect(parsed).toHaveProperty('tick');
+      expect(typeof parsed.tick).toBe('number');
       if ('shooterId' in parsed) {
         expect(typeof parsed.shooterId).toBe('string');
       }
@@ -338,5 +383,61 @@ describe('GameController (Deterministic Headless Core)', () => {
       (e) => e.type === 'SHOOTER_DEPLETED' && e.shooterId === 'shooter_stable'
     );
     expect(shooterDepleted).toBeDefined();
+  });
+
+  it('proves stable entity ID after gravity movement across simulation ticks and events (R3)', () => {
+    // Default level loading IDs: c_${col}_${row}
+    const gravityLevel: LevelData = {
+      id: 13,
+      name: 'Gravity ID Stability Level',
+      board: {
+        columns: 1,
+        rows: 2,
+        cubes: [
+          { id: 'c_0_0', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 0 },
+          { id: 'c_0_1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 1 },
+        ],
+      },
+      queue: {
+        columnCount: 1,
+        stackDepth: 1,
+        columns: [
+          { shooters: [{ id: 's_0', color: 'yellow', ammo: 2, maxAmmo: 2 }] },
+        ],
+      },
+    };
+
+    const controller = new GameController(gravityLevel, {
+      boardGravity: true,
+      bulletSpeedTilesPerSec: 60,
+      fireRatePerSec: 30,
+    });
+
+    controller.dispatchShooter(0);
+
+    const allEvents: any[] = [];
+    for (let t = 0; t < 60; t++) {
+      allEvents.push(...controller.tick());
+    }
+
+    // First event destroys c_0_1
+    const firstDestroy = allEvents.find(
+      (e) => e.type === 'CUBE_DESTROYED' && e.cubeId === 'c_0_1'
+    );
+    expect(firstDestroy).toBeDefined();
+
+    // After c_0_1 is destroyed, c_0_0 drops down to row 1 under gravity.
+    // The subsequent BULLET_HIT and CUBE_DESTROYED events must STILL reference original ID 'c_0_0'.
+    const secondHit = allEvents.find(
+      (e) => e.type === 'BULLET_HIT' && e.cubeId === 'c_0_0'
+    );
+    expect(secondHit).toBeDefined();
+    expect(secondHit.cubeId).toBe('c_0_0');
+
+    const secondDestroy = allEvents.find(
+      (e) => e.type === 'CUBE_DESTROYED' && e.cubeId === 'c_0_0'
+    );
+    expect(secondDestroy).toBeDefined();
+    expect(secondDestroy.cubeId).toBe('c_0_0');
   });
 });

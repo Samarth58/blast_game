@@ -16,7 +16,7 @@ export class QueueModel {
   constructor(
     dimensions: QueueDimensions,
     initialColumns: QueueColumnDef[],
-    lockedColumnUnlockRule: LockedColumnUnlockRule = 'per-key-count',
+    lockedColumnUnlockRule: LockedColumnUnlockRule = 'all-keys-cleared',
     mysteryRevealRule: MysteryRevealRule = 'on-predecessor-dispatch'
   ) {
     if (dimensions.columnCount <= 0 || dimensions.stackDepth <= 0) {

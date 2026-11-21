@@ -22,7 +22,8 @@ export class BulletSystem {
     color: string,
     target: CubeDef,
     boardColumns: number,
-    boardRows: number
+    boardRows: number,
+    tick: number = 0
   ): { bullet: Bullet; event: GameEvent } {
     this.bulletIdCounter++;
     const bulletId = `b_${this.bulletIdCounter}`;
@@ -58,6 +59,7 @@ export class BulletSystem {
 
     const event: GameEvent = {
       type: 'BULLET_FIRED',
+      tick,
       bulletId,
       slotIndex,
       shooterId,
@@ -76,7 +78,7 @@ export class BulletSystem {
    * Advances all active bullets by 1 tick (1/60s).
    * Resolves hits and in-flight retargeting.
    */
-  public update(board: BoardModel, totalSlots: number): GameEvent[] {
+  public update(board: BoardModel, totalSlots: number, currentTick: number = 0): GameEvent[] {
     const events: GameEvent[] = [];
     const remainingBullets: Bullet[] = [];
 
@@ -110,6 +112,7 @@ export class BulletSystem {
 
           events.push({
             type: 'TARGET_RETARGETED',
+            tick: currentTick,
             bulletId: bullet.id,
             oldTargetId,
             newTargetId: newTarget.id,
@@ -131,6 +134,7 @@ export class BulletSystem {
 
           events.push({
             type: 'BULLET_HIT',
+            tick: currentTick,
             bulletId: bullet.id,
             cubeId: targetCube.id,
             damage: 1,
@@ -139,6 +143,7 @@ export class BulletSystem {
 
           events.push({
             type: 'CUBE_DAMAGED',
+            tick: currentTick,
             cubeId: targetCube.id,
             col: targetCube.col,
             row: targetCube.row,
@@ -150,6 +155,7 @@ export class BulletSystem {
           if (damageResult.destroyed) {
             events.push({
               type: 'CUBE_DESTROYED',
+              tick: currentTick,
               cubeId: targetCube.id,
               col: targetCube.col,
               row: targetCube.row,

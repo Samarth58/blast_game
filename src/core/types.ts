@@ -72,9 +72,10 @@ export interface Bullet {
   progressPerTick: number;
 }
 
-// Typed Event List emitted by deterministic tick
+// Typed Event List emitted by deterministic tick — every event includes simulation tick
 export interface ShooterDispatchedEvent {
   type: 'SHOOTER_DISPATCHED';
+  tick: number;
   shooterId: ShooterId;
   fromCol: number;
   toSlot: SlotIndex;
@@ -84,6 +85,7 @@ export interface ShooterDispatchedEvent {
 
 export interface BulletFiredEvent {
   type: 'BULLET_FIRED';
+  tick: number;
   bulletId: string;
   slotIndex: SlotIndex;
   shooterId: ShooterId;
@@ -97,6 +99,7 @@ export interface BulletFiredEvent {
 
 export interface BulletHitEvent {
   type: 'BULLET_HIT';
+  tick: number;
   bulletId: string;
   cubeId: CubeId;
   damage: number;
@@ -105,6 +108,7 @@ export interface BulletHitEvent {
 
 export interface CubeDamagedEvent {
   type: 'CUBE_DAMAGED';
+  tick: number;
   cubeId: CubeId;
   col: number;
   row: number;
@@ -115,6 +119,7 @@ export interface CubeDamagedEvent {
 
 export interface CubeDestroyedEvent {
   type: 'CUBE_DESTROYED';
+  tick: number;
   cubeId: CubeId;
   col: number;
   row: number;
@@ -124,6 +129,7 @@ export interface CubeDestroyedEvent {
 
 export interface ShooterAmmoChangedEvent {
   type: 'SHOOTER_AMMO_CHANGED';
+  tick: number;
   slotIndex: SlotIndex;
   shooterId: ShooterId;
   remainingAmmo: number;
@@ -131,22 +137,26 @@ export interface ShooterAmmoChangedEvent {
 
 export interface ShooterDepletedEvent {
   type: 'SHOOTER_DEPLETED';
+  tick: number;
   slotIndex: SlotIndex;
   shooterId: ShooterId;
 }
 
 export interface SlotFreedEvent {
   type: 'SLOT_FREED';
+  tick: number;
   slotIndex: SlotIndex;
 }
 
 export interface ColumnUnlockedEvent {
   type: 'COLUMN_UNLOCKED';
+  tick: number;
   colIndex: number;
 }
 
 export interface MysteryRevealedEvent {
   type: 'MYSTERY_REVEALED';
+  tick: number;
   shooterId: ShooterId;
   colIndex: number;
   revealedColor: ColorId;
@@ -154,6 +164,7 @@ export interface MysteryRevealedEvent {
 
 export interface TargetRetargetedEvent {
   type: 'TARGET_RETARGETED';
+  tick: number;
   bulletId: string;
   oldTargetId: CubeId;
   newTargetId: CubeId;
@@ -161,11 +172,13 @@ export interface TargetRetargetedEvent {
 
 export interface LevelWonEvent {
   type: 'LEVEL_WON';
+  tick: number;
   totalTicks: number;
 }
 
 export interface LevelLostEvent {
   type: 'LEVEL_LOST';
+  tick: number;
   reason: LossReason;
   totalTicks: number;
 }

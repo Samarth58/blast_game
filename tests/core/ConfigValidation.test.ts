@@ -13,7 +13,7 @@ describe('GameEngineConfig & Validation', () => {
     expect(DEFAULT_GAME_CONFIG.slotCapacity).toBe(5);
     expect(DEFAULT_GAME_CONFIG.fireRatePerSec).toBe(5);
     expect(DEFAULT_GAME_CONFIG.bulletSpeedTilesPerSec).toBe(12);
-    expect(DEFAULT_GAME_CONFIG.lockedColumnUnlock).toBe('per-key-count');
+    expect(DEFAULT_GAME_CONFIG.lockedColumnUnlock).toBe('all-keys-cleared');
     expect(DEFAULT_GAME_CONFIG.mysteryReveal).toBe('on-predecessor-dispatch');
     expect(DEFAULT_GAME_CONFIG.counterSemantics).toBe('total-hp');
   });
@@ -30,7 +30,7 @@ describe('GameEngineConfig & Validation', () => {
       contentionPolicy: 'distribute',
       bulletSpeedTilesPerSec: 20,
       slotCapacity: 7,
-      lockedColumnUnlock: 'all-keys-cleared',
+      lockedColumnUnlock: 'per-key-count',
       mysteryReveal: 'on-reach-head',
       counterSemantics: 'remaining-cells',
     });
@@ -44,7 +44,7 @@ describe('GameEngineConfig & Validation', () => {
     expect(config.contentionPolicy).toBe('distribute');
     expect(config.bulletSpeedTilesPerSec).toBe(20);
     expect(config.slotCapacity).toBe(7);
-    expect(config.lockedColumnUnlock).toBe('all-keys-cleared');
+    expect(config.lockedColumnUnlock).toBe('per-key-count');
     expect(config.mysteryReveal).toBe('on-reach-head');
     expect(config.counterSemantics).toBe('remaining-cells');
   });
@@ -77,6 +77,9 @@ describe('GameEngineConfig & Validation', () => {
   it('throws on invalid contentionPolicy', () => {
     expect(() => validateConfig({ contentionPolicy: 'shared' as any })).toThrow(
       /Invalid contentionPolicy/
+    );
+    expect(() => validateConfig({ contentionPolicy: 'first-claims' as any })).toThrow(
+      /Invalid contentionPolicy: "first-claims"/
     );
   });
 

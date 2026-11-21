@@ -1,8 +1,8 @@
 export type TargetingMode = 'board-wide' | 'lane-bound';
 export type TargetSelectionRule = 'lowest-y' | 'closest-distance' | 'left-to-right';
 export type JamRule = 'all-slots-blocked' | 'loss-on-no-moves';
-export type ContentionPolicy = 'independent' | 'distribute' | 'first-claims';
-export type LockedColumnUnlockRule = 'per-key-count' | 'all-keys-cleared';
+export type ContentionPolicy = 'independent' | 'distribute';
+export type LockedColumnUnlockRule = 'all-keys-cleared' | 'per-key-count';
 export type MysteryRevealRule = 'on-predecessor-dispatch' | 'on-reach-head';
 export type CounterSemantics = 'total-hp' | 'remaining-cells' | 'destruction-work';
 
@@ -17,17 +17,17 @@ export interface GameEngineConfig {
   jamRule: JamRule;
   /** Whether empty queue + empty slots with remaining cubes causes loss */
   ammoExhaustionLoss: boolean;
-  /** Projectile fire rate in shots per second per shooter (provisional default: 5, measured: ~5.4) */
+  /** Projectile fire rate in shots per second per shooter (provisional default: 5, approximating observed ~5.39 ammo/sec depletion) */
   fireRatePerSec: number;
   /** In-flight retargeting if target cube is destroyed before bullet impact */
   inFlightRetarget: boolean;
-  /** Contention policy when multiple same-color shooters select targets ('independent' approved) */
+  /** Contention policy when multiple same-color shooters select targets ('independent' approved default) */
   contentionPolicy: ContentionPolicy;
   /** Speed of bullets in tiles (grid cells) per second */
   bulletSpeedTilesPerSec: number;
   /** Number of active shooter slots in tray (5 approved) */
   slotCapacity: number;
-  /** Rule for unlocking padlocked queue columns: per key collected vs all board keys cleared */
+  /** Rule for unlocking padlocked queue columns: all keys on board cleared ('all-keys-cleared' approved default) vs per key collected */
   lockedColumnUnlock: LockedColumnUnlockRule;
   /** When mystery shooter reveals true color: on predecessor dispatch vs on reaching head */
   mysteryReveal: MysteryRevealRule;
@@ -46,7 +46,7 @@ export const DEFAULT_GAME_CONFIG: Readonly<GameEngineConfig> = Object.freeze({
   contentionPolicy: 'independent',
   bulletSpeedTilesPerSec: 12,
   slotCapacity: 5,
-  lockedColumnUnlock: 'per-key-count',
+  lockedColumnUnlock: 'all-keys-cleared',
   mysteryReveal: 'on-predecessor-dispatch',
   counterSemantics: 'total-hp',
 });
@@ -85,8 +85,8 @@ export function validateConfig(overrides?: Partial<GameEngineConfig>): GameEngin
     throw new Error(`Invalid inFlightRetarget: "${config.inFlightRetarget}". Must be a boolean.`);
   }
 
-  if (!['independent', 'distribute', 'first-claims'].includes(config.contentionPolicy)) {
-    throw new Error(`Invalid contentionPolicy: "${config.contentionPolicy}". Must be 'independent', 'distribute', or 'first-claims'.`);
+  if (!['independent', 'distribute'].includes(config.contentionPolicy)) {
+    throw new Error(`Invalid contentionPolicy: "${config.contentionPolicy}". Must be 'independent' or 'distribute'.`);
   }
 
   if (typeof config.bulletSpeedTilesPerSec !== 'number' || config.bulletSpeedTilesPerSec <= 0 || !Number.isFinite(config.bulletSpeedTilesPerSec)) {
@@ -97,8 +97,8 @@ export function validateConfig(overrides?: Partial<GameEngineConfig>): GameEngin
     throw new Error(`Invalid slotCapacity: "${config.slotCapacity}". Must be a positive integer.`);
   }
 
-  if (!['per-key-count', 'all-keys-cleared'].includes(config.lockedColumnUnlock)) {
-    throw new Error(`Invalid lockedColumnUnlock: "${config.lockedColumnUnlock}". Must be 'per-key-count' or 'all-keys-cleared'.`);
+  if (!['all-keys-cleared', 'per-key-count'].includes(config.lockedColumnUnlock)) {
+    throw new Error(`Invalid lockedColumnUnlock: "${config.lockedColumnUnlock}". Must be 'all-keys-cleared' or 'per-key-count'.`);
   }
 
   if (!['on-predecessor-dispatch', 'on-reach-head'].includes(config.mysteryReveal)) {

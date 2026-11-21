@@ -157,7 +157,7 @@ export const DEFAULT_GAME_CONFIG: Readonly<GameEngineConfig> = Object.freeze({
   contentionPolicy: 'independent',
   bulletSpeedTilesPerSec: 12,
   slotCapacity: 5,
-  lockedColumnUnlock: 'per-key-count',
+  lockedColumnUnlock: 'all-keys-cleared', // Approved default: 'all-keys-cleared' | 'per-key-count'
   mysteryReveal: 'on-predecessor-dispatch',
   counterSemantics: 'total-hp',
 });

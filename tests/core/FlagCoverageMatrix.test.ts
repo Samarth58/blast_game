@@ -97,11 +97,12 @@ describe('Flag Coverage Matrix (Non-Default Value Testing)', () => {
     expect(controller.getSlotTray().getAllSlots()).toHaveLength(3);
   });
 
-  it('covers contentionPolicy="first-claims" and "distribute"', () => {
-    const ctrlFirst = new GameController(baseLevel, { contentionPolicy: 'first-claims' });
-    expect(ctrlFirst.config.contentionPolicy).toBe('first-claims');
-
+  it('covers contentionPolicy="distribute" and rejects unapproved "first-claims"', () => {
     const ctrlDist = new GameController(baseLevel, { contentionPolicy: 'distribute' });
     expect(ctrlDist.config.contentionPolicy).toBe('distribute');
+
+    expect(() => new GameController(baseLevel, { contentionPolicy: 'first-claims' as any })).toThrow(
+      /Invalid contentionPolicy: "first-claims"/
+    );
   });
 });

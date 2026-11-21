@@ -127,6 +127,7 @@ export class GameController {
     if (revealedNext) {
       events.push({
         type: 'MYSTERY_REVEALED',
+        tick: this.totalTicks,
         shooterId: revealedNext.id,
         colIndex,
         revealedColor: revealedNext.color,
@@ -137,6 +138,7 @@ export class GameController {
 
     events.push({
       type: 'SHOOTER_DISPATCHED',
+      tick: this.totalTicks,
       shooterId: shooter.id,
       fromCol: colIndex,
       toSlot: targetSlot,
@@ -158,13 +160,14 @@ export class GameController {
     }
 
     this.totalTicks++;
+    const currentTick = this.totalTicks;
     const events: GameEvent[] = [];
 
     // 1. Tick cooldowns in slot tray
     this.slotTray.tickCooldowns();
 
     // 2. Advance bullets
-    const bulletEvents = this.bulletSystem.update(this.board, this.slotTray.capacity);
+    const bulletEvents = this.bulletSystem.update(this.board, this.slotTray.capacity, currentTick);
     events.push(...bulletEvents);
 
     // Check if any destroyed cube dropped a key
@@ -178,6 +181,7 @@ export class GameController {
         for (const colIdx of unlockedCols) {
           events.push({
             type: 'COLUMN_UNLOCKED',
+            tick: currentTick,
             colIndex: colIdx,
           });
         }
@@ -213,7 +217,8 @@ export class GameController {
           shooter.color,
           target,
           this.board.columns,
-          this.board.rows
+          this.board.rows,
+          currentTick
         );
         events.push(bulletFiredEvent);
 
@@ -221,6 +226,7 @@ export class GameController {
         const { remainingAmmo, depleted } = this.slotTray.decrementAmmo(slotIdx, 1);
         events.push({
           type: 'SHOOTER_AMMO_CHANGED',
+          tick: currentTick,
           slotIndex: slotIdx,
           shooterId: shooter.id,
           remainingAmmo,
@@ -233,6 +239,7 @@ export class GameController {
         if (depleted) {
           events.push({
             type: 'SHOOTER_DEPLETED',
+            tick: currentTick,
             slotIndex: slotIdx,
             shooterId: shooter.id,
           });
@@ -240,6 +247,7 @@ export class GameController {
           this.slotTray.freeSlot(slotIdx);
           events.push({
             type: 'SLOT_FREED',
+            tick: currentTick,
             slotIndex: slotIdx,
           });
         }
@@ -252,7 +260,8 @@ export class GameController {
       this.status = 'WON';
       events.push({
         type: 'LEVEL_WON',
-        totalTicks: this.totalTicks,
+        tick: currentTick,
+        totalTicks: currentTick,
       });
       return events;
     }
@@ -274,8 +283,9 @@ export class GameController {
         this.lossReason = 'SLOT_JAM';
         events.push({
           type: 'LEVEL_LOST',
+          tick: currentTick,
           reason: 'SLOT_JAM',
-          totalTicks: this.totalTicks,
+          totalTicks: currentTick,
         });
         return events;
       }
@@ -293,8 +303,9 @@ export class GameController {
       this.lossReason = 'AMMO_EXHAUSTED';
       events.push({
         type: 'LEVEL_LOST',
+        tick: currentTick,
         reason: 'AMMO_EXHAUSTED',
-        totalTicks: this.totalTicks,
+        totalTicks: currentTick,
       });
       return events;
     }

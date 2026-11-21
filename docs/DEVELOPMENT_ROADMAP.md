@@ -43,7 +43,7 @@ M1: Project Setup & PixiJS Viewport (Contain-Fit Scaling)
 
 - **Objective:** Build and unit-test the pure mathematical game state models (`BoardModel`, `SlotTrayModel`, `QueueModel`, `GameController`) with zero rendering or DOM dependencies.
 - **Implementation Tasks:**
-  - Implement typed configuration in `src/config/gameConfig.ts` with validation and approved defaults (`targetingMode: 'board-wide'`, `boardGravity: false`, `targetSelection: 'lowest-y'`, `ammoExhaustionLoss: true`, `jamRule: 'all-slots-blocked'`, `inFlightRetarget: true`, `contentionPolicy: 'independent'`).
+  - Implement typed configuration in `src/config/gameConfig.ts` with validation and approved defaults (`targetingMode: 'board-wide'`, `boardGravity: false`, `targetSelection: 'lowest-y'`, `ammoExhaustionLoss: true`, `jamRule: 'all-slots-blocked'`, `inFlightRetarget: true`, `contentionPolicy: 'independent'`, `lockedColumnUnlock: 'all-keys-cleared'`).
   - Implement `BoardModel`: manages configurable grid/layer matrix, queries exposed cubes per column (unobstructed from bottom), handles hit points/destruction, and preserves static gaps (or column drops if `boardGravity: true`).
   - Implement `SlotTrayModel`: manages exactly 5 active slots, validates shooter assignment, tracks ammo countdown, and frees slots when ammo reaches 0.
   - Implement `QueueModel`: manages waiting shooters with level-configurable column count, stack depth, head-of-column accessibility, locked padlock columns (unlockable by keys), and mystery reveals.

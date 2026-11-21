@@ -70,6 +70,35 @@ describe('BoardModel', () => {
     expect(board.getCubeAt(0, 0)).toBeNull();
   });
 
+  it('preserves immutable entity ID for cubes dropped under gravity (R3)', () => {
+    // Level loading default ID format: c_${col}_${row}
+    const cubes: CubeDef[] = [
+      { id: 'c_0_0', color: 'blue', hp: 2, maxHp: 2, col: 0, row: 0 },
+      { id: 'c_0_1', color: 'yellow', hp: 1, maxHp: 1, col: 0, row: 1 },
+    ];
+    const board = new BoardModel({ columns: 1, rows: 2 }, cubes, true);
+
+    // Initial check: c_0_0 is at row 0
+    expect(board.getCube('c_0_0')?.row).toBe(0);
+
+    // Destroy bottom cube c_0_1
+    const destroyRes = board.damageCube('c_0_1', 1);
+    expect(destroyRes.destroyed).toBe(true);
+
+    // Gravity drops c_0_0 from row 0 down to row 1
+    const droppedCube = board.getCubeAt(0, 1);
+    expect(droppedCube).not.toBeNull();
+    // Proves entity ID remains identical before and after move
+    expect(droppedCube?.id).toBe('c_0_0');
+    expect(droppedCube?.row).toBe(1);
+
+    // Subsequent damage/hit event query on the moved cube still references creation-time ID 'c_0_0'
+    const secondHit = board.damageCube('c_0_0', 1);
+    expect(secondHit.destroyed).toBe(false);
+    expect(secondHit.remainingHp).toBe(1);
+    expect(board.getCube('c_0_0')?.row).toBe(1);
+  });
+
   it('drops key when cube with hasKey is destroyed', () => {
     const board = new BoardModel({ columns: 2, rows: 3 }, createTestCubes(), false);
     const result = board.damageCube('c_1_1', 1);
