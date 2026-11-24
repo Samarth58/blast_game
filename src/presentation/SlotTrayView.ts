@@ -10,6 +10,7 @@ export interface SlotTrayViewOptions {
 /**
  * Procedural Slot Tray View rendering the 5 active launcher slots.
  * Manages frame outlines, assigned shooters, and live ammunition countdowns.
+ * Styled as a mechanical launcher deck with molded recessed cradles.
  */
 export class SlotTrayView extends Container {
   public readonly capacity: number;
@@ -29,19 +30,41 @@ export class SlotTrayView extends Container {
 
     const bounds = PRESENTATION_LAYOUT.trayBounds;
 
-    // Background card surface (Zone 2)
-    this.backgroundGfx = new Graphics();
-    this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 14);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
-    this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.cardBorder });
-    this.addChild(this.backgroundGfx);
-
     // Geometry layout for slots
     this.slotSize = 74;
     this.slotGap = 16;
     const totalW = this.capacity * this.slotSize + (this.capacity - 1) * this.slotGap;
     this.startX = bounds.x + Math.floor((bounds.width - totalW) / 2);
     this.startY = bounds.y + Math.floor((bounds.height - this.slotSize) / 2);
+
+    // Tactile Launcher Tray Deck (Zone 2)
+    this.backgroundGfx = new Graphics();
+    // 1. Outer drop shadow
+    this.backgroundGfx.roundRect(bounds.x, bounds.y + 3, bounds.width, bounds.height, 16);
+    this.backgroundGfx.fill({ color: 0x080b15, alpha: 0.6 });
+
+    // 2. Main deck plate
+    this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 16);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
+    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
+
+    // 3. Top rim highlight
+    this.backgroundGfx.roundRect(bounds.x + 8, bounds.y + 1, bounds.width - 16, 2, 1);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.5 });
+
+    // 4. Recessed launch cradle trench connecting the slots
+    const trenchPad = 6;
+    this.backgroundGfx.roundRect(
+      this.startX - trenchPad,
+      this.startY - trenchPad,
+      totalW + trenchPad * 2,
+      this.slotSize + trenchPad * 2,
+      12
+    );
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.darkSurface });
+    this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.slotWellBorder, alpha: 0.6 });
+
+    this.addChild(this.backgroundGfx);
 
     this.framesContainer = new Container();
     this.shootersContainer = new Container();
@@ -61,17 +84,17 @@ export class SlotTrayView extends Container {
       frameGfx.y = this.startY;
       this.framesContainer.addChild(frameGfx);
 
-      // Subtle slot index label
+      // Subtle embossed slot index label
       const indexStyle = new TextStyle({
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: 12,
+        fontSize: 11,
         fontWeight: 'bold',
-        fill: 0x334155,
+        fill: 0x64748b,
       });
       const indexText = new Text({ text: `${i + 1}`, style: indexStyle });
       indexText.anchor.set(0.5);
       indexText.x = frameX + this.slotSize / 2;
-      indexText.y = this.startY + this.slotSize / 2;
+      indexText.y = this.startY + this.slotSize - 12;
       this.framesContainer.addChild(indexText);
     }
   }
@@ -126,6 +149,18 @@ export class SlotTrayView extends Container {
     const gfx = new Graphics(ctx);
     container.addChild(gfx);
 
+    // High-contrast ammo badge pill background
+    const pillW = 28;
+    const pillH = 22;
+    const pillX = size * 0.68;
+    const pillY = size * 0.54;
+
+    const pillBg = new Graphics();
+    pillBg.roundRect(pillX - pillW / 2, pillY - pillH / 2, pillW, pillH, 5);
+    pillBg.fill({ color: 0x090d16, alpha: 0.85 });
+    pillBg.stroke({ width: 1, color: 0x475569, alpha: 0.7 });
+    container.addChild(pillBg);
+
     // Numeric Ammo Badge (frequently changing counter rendered with BitmapText)
     GraphicAssets.ensureBitmapFont();
     const ammoText = new BitmapText({
@@ -137,8 +172,8 @@ export class SlotTrayView extends Container {
     });
     ammoText.label = 'ammoBadge';
     ammoText.anchor.set(0.5);
-    ammoText.x = size * 0.68;
-    ammoText.y = size * 0.54;
+    ammoText.x = pillX;
+    ammoText.y = pillY;
     container.addChild(ammoText);
 
     return container;

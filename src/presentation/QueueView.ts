@@ -14,6 +14,7 @@ export interface QueueViewOptions {
  * Procedural Queue View rendering waiting shooters in configurable columns.
  * Highlights accessible head shooters, supports mystery reveal blocks,
  * and renders padlocks on locked columns.
+ * Styled as a staging conveyor dock with recessed column guide tracks.
  */
 export class QueueView extends Container {
   public readonly columnCount: number;
@@ -39,13 +40,6 @@ export class QueueView extends Container {
 
     const bounds = PRESENTATION_LAYOUT.queueBounds;
 
-    // Background card surface (Zone 3)
-    this.backgroundGfx = new Graphics();
-    this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 14);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
-    this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.cardBorder });
-    this.addChild(this.backgroundGfx);
-
     // Dynamic column width calculation
     const availableW = bounds.width - 24;
     this.colWidth = Math.floor((availableW - this.colGap * (this.columnCount - 1)) / this.columnCount);
@@ -54,6 +48,32 @@ export class QueueView extends Container {
     const totalGridW = this.columnCount * this.colWidth + (this.columnCount - 1) * this.colGap;
     this.startX = bounds.x + Math.floor((bounds.width - totalGridW) / 2);
     this.startY = bounds.y + 20;
+
+    // Tactile Conveyor Dock (Zone 3)
+    this.backgroundGfx = new Graphics();
+    // 1. Outer drop shadow
+    this.backgroundGfx.roundRect(bounds.x, bounds.y + 3, bounds.width, bounds.height, 16);
+    this.backgroundGfx.fill({ color: 0x080b15, alpha: 0.6 });
+
+    // 2. Main panel plate
+    this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 16);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
+    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
+
+    // 3. Top rim highlight
+    this.backgroundGfx.roundRect(bounds.x + 8, bounds.y + 1, bounds.width - 16, 2, 1);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.5 });
+
+    // 4. Recessed column guide tracks
+    const trackH = this.stackDepth * this.blockHeight + (this.stackDepth - 1) * this.rowGap + 8;
+    for (let c = 0; c < this.columnCount; c++) {
+      const trackX = this.startX + c * (this.colWidth + this.colGap);
+      this.backgroundGfx.roundRect(trackX - 4, this.startY - 4, this.colWidth + 8, trackH, 10);
+      this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.queueTrackBg });
+      this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.queueTrackBorder, alpha: 0.7 });
+    }
+
+    this.addChild(this.backgroundGfx);
 
     this.columnsContainer = new Container();
     this.addChild(this.columnsContainer);
@@ -92,7 +112,7 @@ export class QueueView extends Container {
         sprite.x = colX;
         sprite.y = blockY;
         // Non-head shooters have slight opacity damping to guide focus to head
-        sprite.alpha = isHead ? 1.0 : 0.72;
+        sprite.alpha = isHead ? 1.0 : (col.isLocked ? 0.65 : 0.78);
       }
 
       // Padlock overlay for locked columns
@@ -104,7 +124,7 @@ export class QueueView extends Container {
           this.columnsContainer.addChild(padlock);
         }
         padlock.x = colX + (this.colWidth - 44) / 2;
-        padlock.y = this.startY + 24;
+        padlock.y = this.startY + Math.floor((this.blockHeight - 44) / 2);
       } else if (padlock) {
         this.columnsContainer.removeChild(padlock);
         padlock.destroy({ children: true });
@@ -136,19 +156,31 @@ export class QueueView extends Container {
     container.addChild(gfx);
 
     if (shooter.isMystery) {
-      // Question mark for mystery blocks
+      // Golden embossed question mark for mystery blocks
       const qStyle = new TextStyle({
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: 'bold',
-        fill: 0x94a3b8,
+        fill: 0xfbbf24,
       });
       const qText = new Text({ text: '?', style: qStyle });
       qText.anchor.set(0.5);
       qText.x = this.colWidth / 2;
-      qText.y = this.blockHeight / 2 + 2;
+      qText.y = this.blockHeight / 2;
       container.addChild(qText);
     } else {
+      // High-contrast ammo badge pill background
+      const pillW = 32;
+      const pillH = 22;
+      const pillX = this.colWidth * 0.68;
+      const pillY = this.blockHeight * 0.54;
+
+      const pillBg = new Graphics();
+      pillBg.roundRect(pillX - pillW / 2, pillY - pillH / 2, pillW, pillH, 5);
+      pillBg.fill({ color: 0x090d16, alpha: 0.85 });
+      pillBg.stroke({ width: 1, color: 0x475569, alpha: 0.7 });
+      container.addChild(pillBg);
+
       // Ammo Badge (frequently changing counter rendered with BitmapText)
       GraphicAssets.ensureBitmapFont();
       const ammoText = new BitmapText({
@@ -160,8 +192,8 @@ export class QueueView extends Container {
       });
       ammoText.label = 'ammoBadge';
       ammoText.anchor.set(0.5);
-      ammoText.x = this.colWidth * 0.65;
-      ammoText.y = this.blockHeight * 0.54;
+      ammoText.x = pillX;
+      ammoText.y = pillY;
       container.addChild(ammoText);
     }
 

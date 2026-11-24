@@ -30,37 +30,37 @@ export class GameScene extends Container {
     const slotTrayModel = controller.getSlotTray();
     const queueModel = controller.getQueue();
 
-    // 1. Outer Viewport Frame (540x960)
+    // 1. Outer Viewport Stage Frame (540x960) with subtle ambient border
     this.outerFrameGfx = new Graphics();
     this.outerFrameGfx.roundRect(
-      4,
-      4,
-      PRESENTATION_LAYOUT.logicalWidth - 8,
-      PRESENTATION_LAYOUT.logicalHeight - 8,
-      16
+      3,
+      3,
+      PRESENTATION_LAYOUT.logicalWidth - 6,
+      PRESENTATION_LAYOUT.logicalHeight - 6,
+      18
     );
-    this.outerFrameGfx.stroke({ width: 2, color: 0x1f2937 });
+    this.outerFrameGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder, alpha: 0.6 });
     this.addChild(this.outerFrameGfx);
 
-    // 2. Minimal Header (Milestone 3 indicator, NO HUD dialogs/counters yet)
+    // 2. Polished Casual Game Header Banner (LEVEL 1 plaque, NO developer tags/jargon)
     this.headerContainer = new Container();
     this.renderHeader(controller.levelData.name);
     this.addChild(this.headerContainer);
 
-    // 3. Zone 1: Target Board View
+    // 3. Zone 1: Target Board View (Tactile puzzle mosaic)
     this.boardView = new BoardView({
       columns: boardModel.columns,
       rows: boardModel.rows,
     });
     this.addChild(this.boardView);
 
-    // 4. Zone 2: Active Slot Tray View
+    // 4. Zone 2: Active Slot Tray View (Tactile launchpad deck)
     this.slotTrayView = new SlotTrayView({
       capacity: slotTrayModel.capacity,
     });
     this.addChild(this.slotTrayView);
 
-    // 5. Zone 3: Shooter Queue View
+    // 5. Zone 3: Shooter Queue View (Staging conveyor lanes)
     this.queueView = new QueueView({
       columnCount: queueModel.columnCount,
       stackDepth: queueModel.stackDepth,
@@ -72,54 +72,72 @@ export class GameScene extends Container {
   }
 
   private renderHeader(levelName: string): void {
+    const headerWidth = PRESENTATION_LAYOUT.logicalWidth - 40;
+    const headerX = 20;
+    const headerY = 14;
+    const headerH = 46;
+
+    // Header backing plate
     const headerBg = new Graphics();
-    headerBg.roundRect(20, 14, PRESENTATION_LAYOUT.logicalWidth - 40, 44, 10);
+    // Drop shadow
+    headerBg.roundRect(headerX, headerY + 2, headerWidth, headerH, 14);
+    headerBg.fill({ color: 0x090c16, alpha: 0.5 });
+    // Main plate
+    headerBg.roundRect(headerX, headerY, headerWidth, headerH, 14);
     headerBg.fill({ color: PRESENTATION_LAYOUT.cardBackground });
-    headerBg.stroke({ width: 1, color: PRESENTATION_LAYOUT.cardBorder });
+    headerBg.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
+    // Top highlight rim
+    headerBg.roundRect(headerX + 10, headerY + 1, headerWidth - 20, 2, 1);
+    headerBg.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.5 });
+
     this.headerContainer.addChild(headerBg);
+
+    // Level Title Plaque
+    const plaqueW = 150;
+    const plaqueH = 32;
+    const plaqueX = headerX + (headerWidth - plaqueW) / 2;
+    const plaqueY = headerY + (headerH - plaqueH) / 2;
+
+    const plaqueGfx = new Graphics();
+    // Plaque base
+    plaqueGfx.roundRect(plaqueX, plaqueY, plaqueW, plaqueH, 8);
+    plaqueGfx.fill({ color: PRESENTATION_LAYOUT.slotWellBg });
+    plaqueGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.slotWellHighlight, alpha: 0.7 });
+    // Subtle inner sheen
+    plaqueGfx.roundRect(plaqueX + 4, plaqueY + 2, plaqueW - 8, 2, 1);
+    plaqueGfx.fill({ color: 0xffffff, alpha: 0.2 });
+    this.headerContainer.addChild(plaqueGfx);
+
+    // Clean game level display: never display developer milestone text
+    let displayTitle = 'LEVEL 1';
+    if (levelName && !levelName.toLowerCase().includes('milestone') && !levelName.toLowerCase().includes('scripted')) {
+      displayTitle = levelName.toUpperCase();
+    }
 
     const titleStyle = new TextStyle({
       fontFamily: 'system-ui, -apple-system, sans-serif',
-      fontSize: 16,
+      fontSize: 15,
       fontWeight: 'bold',
-      fill: 0xffffff,
-      letterSpacing: 0.5,
+      fill: 0xf8fafc,
+      letterSpacing: 2,
     });
-    const titleText = new Text({ text: levelName.toUpperCase(), style: titleStyle });
-    titleText.x = 34;
-    titleText.y = 26;
+    const titleText = new Text({ text: displayTitle, style: titleStyle });
+    titleText.anchor.set(0.5);
+    titleText.x = headerX + headerWidth / 2;
+    titleText.y = headerY + headerH / 2;
     this.headerContainer.addChild(titleText);
-
-    // Milestone 3 Procedural Tag
-    const tagBg = new Graphics();
-    tagBg.roundRect(PRESENTATION_LAYOUT.logicalWidth - 146, 22, 114, 28, 14);
-    tagBg.fill({ color: 0x1e293b });
-    tagBg.stroke({ width: 1, color: 0x3b82f6 });
-    this.headerContainer.addChild(tagBg);
-
-    const tagStyle = new TextStyle({
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      fontSize: 11,
-      fontWeight: '600',
-      fill: 0x60a5fa,
-    });
-    const tagText = new Text({ text: 'MILESTONE 3', style: tagStyle });
-    tagText.x = PRESENTATION_LAYOUT.logicalWidth - 134;
-    tagText.y = 28;
-    this.headerContainer.addChild(tagText);
   }
 
   /**
-   * Reads state snapshots from controller and updates views.
-   * Completely non-destructive and idempotent.
+   * Synchronizes all presentation views with the controller state.
    */
   public syncFromController(controller: GameController): void {
-    const boardCubes = controller.getBoard().getAllCubes();
-    const slots = controller.getSlotTray().getAllSlots();
-    const queueColumns = controller.getQueue().getAllColumns();
+    const boardModel = controller.getBoard();
+    const slotTrayModel = controller.getSlotTray();
+    const queueModel = controller.getQueue();
 
-    this.boardView.update(boardCubes);
-    this.slotTrayView.update(slots);
-    this.queueView.update(queueColumns);
+    this.boardView.update(boardModel.getAllCubes());
+    this.slotTrayView.update(slotTrayModel.getAllSlots());
+    this.queueView.update(queueModel.getAllColumns());
   }
 }

@@ -134,6 +134,7 @@ server.listen(HTTP_PORT, async () => {
 
     const viewports = [
       { name: 'viewport_390x844.png', width: 390, height: 844 },
+      { name: 'viewport_540x960.png', width: 540, height: 960 },
       { name: 'viewport_1920x1080.png', width: 1920, height: 1080 },
     ];
 
@@ -143,7 +144,7 @@ server.listen(HTTP_PORT, async () => {
         width: vp.width,
         height: vp.height,
         deviceScaleFactor: 1,
-        mobile: vp.width < 500,
+        mobile: vp.width < 600,
       });
 
       // Dispatch window resize event in page context

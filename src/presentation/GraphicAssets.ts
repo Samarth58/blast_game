@@ -1,10 +1,11 @@
 import { GraphicsContext, BitmapFont, BitmapFontManager } from 'pixi.js';
 import { ColorId } from '../core/types';
-import { getColorDef } from './theme';
+import { getColorDef, PRESENTATION_LAYOUT } from './theme';
 
 /**
  * Shared GraphicsContext asset cache.
  * All cubes and shooters of the same color reuse the exact same GraphicsContext instance.
+ * Employs multi-layer procedural rendering for tactile candy/toy game elements.
  */
 export class GraphicAssets {
   public static readonly COUNTER_FONT_NAME = 'BlastCounterFont';
@@ -39,6 +40,8 @@ export class GraphicAssets {
 
   /**
    * Retrieves or creates a shared GraphicsContext for a board cube of a specific color.
+   * Features candy/resin tactile shading: bottom shadow lip, top specular highlight,
+   * crisp border, and embedded colorblind symbol.
    */
   public static getCubeContext(color: ColorId, size: number, isObstacle = false): GraphicsContext {
     const key = `${color}_${size}_${isObstacle}`;
@@ -46,20 +49,41 @@ export class GraphicAssets {
     if (!ctx) {
       ctx = new GraphicsContext();
       const colDef = getColorDef(color, isObstacle);
-      const radius = Math.max(4, Math.round(size * 0.18));
+      const radius = Math.max(4, Math.round(size * 0.22));
 
-      // Main filled body
-      ctx.roundRect(0, 0, size, size, radius);
+      // 1. Bottom shadow bevel / grounding rim
+      ctx.roundRect(0, 2, size, size - 2, radius);
+      ctx.fill({ color: colDef.shadow });
+
+      // 2. Main filled body
+      ctx.roundRect(0, 0, size, size - 2, radius);
       ctx.fill({ color: colDef.primary });
-      ctx.stroke({ width: 2, color: colDef.border });
+      ctx.stroke({ width: 1.5, color: colDef.border });
 
-      // Subtle top highlight line for tactile depth
-      ctx.moveTo(radius, 3);
-      ctx.lineTo(size - radius, 3);
-      ctx.stroke({ width: 2, color: colDef.highlight, alpha: 0.6 });
+      // 3. Tactile top specular highlight (pill/arc sheen)
+      const hlMargin = Math.max(3, Math.round(size * 0.1));
+      const hlHeight = Math.max(2, Math.round(size * 0.18));
+      ctx.roundRect(hlMargin, 2, size - hlMargin * 2, hlHeight, Math.round(hlHeight / 2));
+      ctx.fill({ color: colDef.highlight, alpha: 0.55 });
 
-      // Colorblind geometric symbol centered
-      this.drawSymbol(ctx, colDef.symbol, size / 2, size / 2, size * 0.22, colDef.symbolColor);
+      // 4. Colorblind geometric symbol centered with contrast shadow
+      const symRadius = size * 0.2;
+      const cy = (size - 2) / 2 + 1;
+      // Symbol subtle under-glow/emboss
+      this.drawSymbol(ctx, colDef.symbol, size / 2, cy + 1, symRadius, colDef.shadow, 0.4);
+      // Symbol main shape
+      this.drawSymbol(ctx, colDef.symbol, size / 2, cy, symRadius, colDef.symbolColor, 1.0);
+
+      // 5. Special obstacle vault corner rivets
+      if (isObstacle) {
+        const rivetOffset = Math.max(4, Math.round(size * 0.14));
+        const rivetR = Math.max(1.5, size * 0.04);
+        ctx.circle(rivetOffset, rivetOffset, rivetR);
+        ctx.circle(size - rivetOffset, rivetOffset, rivetR);
+        ctx.circle(rivetOffset, size - 2 - rivetOffset, rivetR);
+        ctx.circle(size - rivetOffset, size - 2 - rivetOffset, rivetR);
+        ctx.fill({ color: colDef.highlight, alpha: 0.7 });
+      }
 
       this.cubeContexts.set(key, ctx);
     }
@@ -68,6 +92,8 @@ export class GraphicAssets {
 
   /**
    * Retrieves or creates a shared GraphicsContext for a shooter block.
+   * Features a tactile toy blaster aesthetic: top nozzle notch, side grips,
+   * beveled body, specular sheen, and clear colorblind glyph.
    */
   public static getShooterContext(
     color: ColorId,
@@ -82,26 +108,49 @@ export class GraphicAssets {
       const colDef = isMystery ? getColorDef('mystery') : getColorDef(color);
       const radius = 10;
 
-      // Shooter Block Body
-      ctx.roundRect(0, 0, width, height, radius);
+      // 1. Bottom shadow bevel
+      ctx.roundRect(0, 3, width, height - 3, radius);
+      ctx.fill({ color: colDef.shadow });
+
+      // 2. Shooter Block Body
+      ctx.roundRect(0, 0, width, height - 3, radius);
       ctx.fill({ color: colDef.primary });
-      ctx.stroke({ width: 2, color: colDef.border });
+      ctx.stroke({ width: 1.5, color: colDef.border });
 
-      // Tactile top bevel
-      ctx.moveTo(radius, 3);
-      ctx.lineTo(width - radius, 3);
-      ctx.stroke({ width: 2, color: colDef.highlight, alpha: 0.5 });
+      // 3. Tactile top highlight bar
+      ctx.roundRect(8, 2, width - 16, 4, 2);
+      ctx.fill({ color: colDef.highlight, alpha: 0.6 });
 
-      // Turret / nozzle indicator notch on top
-      const notchW = Math.round(width * 0.28);
+      // 4. Launcher nozzle / turret notch at top center
+      const notchW = Math.round(width * 0.26);
       const notchH = 5;
       const notchX = (width - notchW) / 2;
       ctx.roundRect(notchX, 0, notchW, notchH, 2);
       ctx.fill({ color: colDef.border });
+      ctx.roundRect(notchX + 2, 1, notchW - 4, 2, 1);
+      ctx.fill({ color: colDef.highlight, alpha: 0.5 });
 
-      // Colorblind geometric symbol centered on the left
+      // 5. Tactile grip ridges on the left/right flanks
+      const gripY = Math.round(height * 0.38);
+      const gripH = Math.round(height * 0.28);
+      ctx.rect(3, gripY, 2, gripH);
+      ctx.rect(width - 5, gripY, 2, gripH);
+      ctx.fill({ color: colDef.border, alpha: 0.7 });
+
+      // 6. Colorblind geometric symbol centered on the left half
       if (!isMystery) {
-        this.drawSymbol(ctx, colDef.symbol, width * 0.24, height * 0.54, height * 0.22, colDef.symbolColor);
+        const symR = height * 0.2;
+        const symX = width * 0.26;
+        const symY = height * 0.52;
+        this.drawSymbol(ctx, colDef.symbol, symX, symY + 1, symR, colDef.shadow, 0.4);
+        this.drawSymbol(ctx, colDef.symbol, symX, symY, symR, colDef.symbolColor, 1.0);
+      } else {
+        // Mystery block stamped metal / wooden grain slats
+        ctx.moveTo(12, height * 0.3);
+        ctx.lineTo(width - 12, height * 0.3);
+        ctx.moveTo(12, height * 0.7);
+        ctx.lineTo(width - 12, height * 0.7);
+        ctx.stroke({ width: 1, color: colDef.border, alpha: 0.6 });
       }
 
       this.shooterContexts.set(key, ctx);
@@ -111,20 +160,53 @@ export class GraphicAssets {
 
   /**
    * Shared slot frame context for the 5 active launcher slots.
+   * Rendered as a tactile recessed mechanical cradle with guide chevrons.
    */
   public static getSlotFrameContext(size: number): GraphicsContext {
     if (!this.slotFrameContext) {
       const ctx = new GraphicsContext();
       const radius = 12;
 
-      // Inset dark frame
+      // 1. Outer subtle frame highlight rim
       ctx.roundRect(0, 0, size, size, radius);
-      ctx.fill({ color: 0x161e2c });
-      ctx.stroke({ width: 2, color: 0x24334a });
+      ctx.fill({ color: PRESENTATION_LAYOUT.slotWellHighlight, alpha: 0.35 });
 
-      // Subtle inner corner brackets
-      ctx.roundRect(4, 4, size - 8, size - 8, radius - 2);
-      ctx.stroke({ width: 1, color: 0x1e2a3c });
+      // 2. Inset dark recessed well
+      ctx.roundRect(1, 2, size - 2, size - 3, radius - 1);
+      ctx.fill({ color: PRESENTATION_LAYOUT.slotWellBg });
+      ctx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.slotWellBorder });
+
+      // 3. Inner shadow on top edge (sunken socket feel)
+      ctx.roundRect(4, 3, size - 8, 4, 2);
+      ctx.fill({ color: 0x090b14, alpha: 0.7 });
+
+      // 4. Mechanical corner brackets
+      const bLen = 10;
+      // Top-left
+      ctx.moveTo(6, 6 + bLen);
+      ctx.lineTo(6, 6);
+      ctx.lineTo(6 + bLen, 6);
+      // Top-right
+      ctx.moveTo(size - 6 - bLen, 6);
+      ctx.lineTo(size - 6, 6);
+      ctx.lineTo(size - 6, 6 + bLen);
+      // Bottom-left
+      ctx.moveTo(6, size - 6 - bLen);
+      ctx.lineTo(6, size - 6);
+      ctx.lineTo(6 + bLen, size - 6);
+      // Bottom-right
+      ctx.moveTo(size - 6 - bLen, size - 6);
+      ctx.lineTo(size - 6, size - 6);
+      ctx.lineTo(size - 6, size - 6 - bLen);
+      ctx.stroke({ width: 1.5, color: 0x3d496e });
+
+      // 5. Upward launch guide chevron in base plate
+      const cx = size / 2;
+      const cy = size / 2 - 2;
+      ctx.moveTo(cx - 7, cy + 3);
+      ctx.lineTo(cx, cy - 4);
+      ctx.lineTo(cx + 7, cy + 3);
+      ctx.stroke({ width: 2, color: 0x475569, alpha: 0.6 });
 
       this.slotFrameContext = ctx;
     }
@@ -133,23 +215,42 @@ export class GraphicAssets {
 
   /**
    * Shared padlock context for locked queue columns.
+   * Rendered with metallic brass body, polished curved steel shackle, and keyhole.
    */
   public static getPadlockContext(size: number): GraphicsContext {
     if (!this.padlockContext) {
       const ctx = new GraphicsContext();
       const s = size;
 
-      // Shackle (curved arch)
+      // 1. Shackle shadow
+      ctx.arc(s * 0.5, s * 0.4, s * 0.22, Math.PI, 0, false);
+      ctx.stroke({ width: Math.max(3, s * 0.1), color: PRESENTATION_LAYOUT.padlockShackleShadow });
+
+      // 2. Shackle (brushed silver arch with highlight)
       ctx.arc(s * 0.5, s * 0.38, s * 0.22, Math.PI, 0, false);
-      ctx.stroke({ width: Math.max(2, s * 0.09), color: 0xcbd5e1 });
+      ctx.stroke({ width: Math.max(3, s * 0.1), color: PRESENTATION_LAYOUT.padlockShackle });
 
-      // Body (brass rectangle)
-      ctx.roundRect(s * 0.22, s * 0.38, s * 0.56, s * 0.44, 4);
-      ctx.fill({ color: 0xd97706 });
-      ctx.stroke({ width: 2, color: 0x92400e });
+      // 3. Body bottom shadow
+      ctx.roundRect(s * 0.22, s * 0.4, s * 0.56, s * 0.44, 5);
+      ctx.fill({ color: PRESENTATION_LAYOUT.padlockBorder });
 
-      // Keyhole
-      ctx.circle(s * 0.5, s * 0.55, s * 0.07);
+      // 4. Body (brass rectangle)
+      ctx.roundRect(s * 0.22, s * 0.38, s * 0.56, s * 0.42, 5);
+      ctx.fill({ color: PRESENTATION_LAYOUT.padlockBody });
+      ctx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.padlockBorder });
+
+      // 5. Top body highlight
+      ctx.roundRect(s * 0.26, s * 0.4, s * 0.48, 2, 1);
+      ctx.fill({ color: 0xfef08a, alpha: 0.7 });
+
+      // 6. Keyhole
+      ctx.circle(s * 0.5, s * 0.54, s * 0.08);
+      ctx.poly([
+        { x: s * 0.46, y: s * 0.54 },
+        { x: s * 0.54, y: s * 0.54 },
+        { x: s * 0.53, y: s * 0.68 },
+        { x: s * 0.47, y: s * 0.68 },
+      ]);
       ctx.fill({ color: 0x451a03 });
 
       this.padlockContext = ctx;
@@ -159,17 +260,37 @@ export class GraphicAssets {
 
   /**
    * Shared key icon context for cubes holding a key.
+   * Golden embossed key amulet with sparkling highlight.
    */
   public static getKeyContext(size: number): GraphicsContext {
     if (!this.keyContext) {
       const ctx = new GraphicsContext();
-      // Golden key badge in top-right
-      ctx.circle(size * 0.75, size * 0.25, size * 0.16);
-      ctx.fill({ color: 0xfbbf24 });
-      ctx.stroke({ width: 1.5, color: 0xb45309 });
+      const kx = size * 0.76;
+      const ky = size * 0.24;
+      const kr = size * 0.17;
 
-      ctx.circle(size * 0.75, size * 0.25, size * 0.06);
+      // Key amulet back shadow
+      ctx.circle(kx, ky + 1.5, kr);
+      ctx.fill({ color: PRESENTATION_LAYOUT.goldKeyBorder });
+
+      // Key amulet golden ring
+      ctx.circle(kx, ky, kr);
+      ctx.fill({ color: PRESENTATION_LAYOUT.goldKey });
+      ctx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.goldKeyBorder });
+
+      // Inner ring hole
+      ctx.circle(kx, ky, kr * 0.42);
       ctx.fill({ color: 0x78350f });
+
+      // Specular highlight dot
+      ctx.circle(kx - kr * 0.35, ky - kr * 0.35, kr * 0.22);
+      ctx.fill({ color: PRESENTATION_LAYOUT.goldKeyHighlight, alpha: 0.9 });
+
+      // Mini key bit extending downwards
+      ctx.rect(kx - 1.5, ky + kr * 0.7, 3, kr * 0.6);
+      ctx.rect(kx, ky + kr * 1.0, 3, 2);
+      ctx.fill({ color: PRESENTATION_LAYOUT.goldKey });
+      ctx.stroke({ width: 1, color: PRESENTATION_LAYOUT.goldKeyBorder });
 
       this.keyContext = ctx;
     }
@@ -185,12 +306,13 @@ export class GraphicAssets {
     cx: number,
     cy: number,
     r: number,
-    color: number
+    color: number,
+    alpha = 1.0
   ): void {
     switch (symbol) {
       case 'circle':
         ctx.circle(cx, cy, r);
-        ctx.fill({ color });
+        ctx.fill({ color, alpha });
         break;
       case 'diamond':
         ctx.poly([
@@ -199,7 +321,7 @@ export class GraphicAssets {
           { x: cx, y: cy + r * 1.15 },
           { x: cx - r * 1.15, y: cy },
         ]);
-        ctx.fill({ color });
+        ctx.fill({ color, alpha });
         break;
       case 'triangle':
         ctx.poly([
@@ -207,17 +329,17 @@ export class GraphicAssets {
           { x: cx + r * 1.1, y: cy + r * 0.9 },
           { x: cx - r * 1.1, y: cy + r * 0.9 },
         ]);
-        ctx.fill({ color });
+        ctx.fill({ color, alpha });
         break;
       case 'square':
         ctx.roundRect(cx - r * 0.9, cy - r * 0.9, r * 1.8, r * 1.8, 2);
-        ctx.fill({ color });
+        ctx.fill({ color, alpha });
         break;
       case 'cross': {
-        const t = r * 0.45;
+        const t = r * 0.42;
         ctx.rect(cx - t, cy - r, t * 2, r * 2);
         ctx.rect(cx - r, cy - t, r * 2, t * 2);
-        ctx.fill({ color });
+        ctx.fill({ color, alpha });
         break;
       }
       case 'shield':
@@ -229,7 +351,7 @@ export class GraphicAssets {
           { x: cx, y: cy + r * 1.2 },
           { x: cx - r, y: cy + r * 0.3 },
         ]);
-        ctx.fill({ color });
+        ctx.fill({ color, alpha });
         break;
     }
   }
