@@ -1,4 +1,4 @@
-import { GraphicsContext } from 'pixi.js';
+import { GraphicsContext, BitmapFont, BitmapFontManager } from 'pixi.js';
 import { ColorId } from '../core/types';
 import { getColorDef } from './theme';
 
@@ -7,11 +7,35 @@ import { getColorDef } from './theme';
  * All cubes and shooters of the same color reuse the exact same GraphicsContext instance.
  */
 export class GraphicAssets {
+  public static readonly COUNTER_FONT_NAME = 'BlastCounterFont';
+  private static fontInstalled = false;
   private static cubeContexts = new Map<string, GraphicsContext>();
   private static shooterContexts = new Map<string, GraphicsContext>();
   private static slotFrameContext: GraphicsContext | null = null;
   private static padlockContext: GraphicsContext | null = null;
   private static keyContext: GraphicsContext | null = null;
+
+  /**
+   * Installs the shared bitmap font for frequently changing counters (ammo/HP).
+   * Guarded against headless Node test environments where canvas is unavailable.
+   */
+  public static ensureBitmapFont(): void {
+    if (this.fontInstalled) return;
+
+    if (typeof document !== 'undefined' && typeof HTMLCanvasElement !== 'undefined') {
+      BitmapFont.install({
+        name: this.COUNTER_FONT_NAME,
+        style: {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: 32,
+          fontWeight: 'bold',
+          fill: 0xffffff,
+        },
+        chars: BitmapFontManager.ASCII,
+      });
+    }
+    this.fontInstalled = true;
+  }
 
   /**
    * Retrieves or creates a shared GraphicsContext for a board cube of a specific color.

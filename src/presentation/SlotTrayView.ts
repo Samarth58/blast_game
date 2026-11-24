@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics, Text, TextStyle, BitmapText } from 'pixi.js';
 import { SlotState } from '../core/types';
 import { GraphicAssets } from './GraphicAssets';
 import { PRESENTATION_LAYOUT } from './theme';
@@ -97,7 +97,7 @@ export class SlotTrayView extends Container {
         this.shootersContainer.addChild(sprite);
       } else {
         // Update ammo badge if changed
-        const badge = sprite.getChildByLabel('ammoBadge') as Text | null;
+        const badge = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
         if (badge && badge.text !== `${slot.shooter.ammo}`) {
           badge.text = `${slot.shooter.ammo}`;
         }
@@ -126,14 +126,15 @@ export class SlotTrayView extends Container {
     const gfx = new Graphics(ctx);
     container.addChild(gfx);
 
-    // Numeric Ammo Badge
-    const ammoStyle = new TextStyle({
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      fontSize: 16,
-      fontWeight: 'bold',
-      fill: 0xffffff,
+    // Numeric Ammo Badge (frequently changing counter rendered with BitmapText)
+    GraphicAssets.ensureBitmapFont();
+    const ammoText = new BitmapText({
+      text: `${ammo}`,
+      style: {
+        fontFamily: GraphicAssets.COUNTER_FONT_NAME,
+        fontSize: 16,
+      },
     });
-    const ammoText = new Text({ text: `${ammo}`, style: ammoStyle });
     ammoText.label = 'ammoBadge';
     ammoText.anchor.set(0.5);
     ammoText.x = size * 0.68;

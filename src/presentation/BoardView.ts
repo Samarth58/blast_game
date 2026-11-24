@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics, BitmapText } from 'pixi.js';
 import { CubeDef } from '../core/types';
 import { GraphicAssets } from './GraphicAssets';
 import { PRESENTATION_LAYOUT } from './theme';
@@ -76,6 +76,12 @@ export class BoardView extends Container {
         sprite = this.createCubeSprite(cube);
         this.cubeSprites.set(cube.id, sprite);
         this.tilesContainer.addChild(sprite);
+      } else if (cube.isObstacle) {
+        // Update live obstacle HP counter if changed
+        const hpBadge = sprite.getChildByLabel('hpBadge') as BitmapText | null;
+        if (hpBadge && hpBadge.text !== `${cube.hp}`) {
+          hpBadge.text = `${cube.hp}`;
+        }
       }
 
       sprite.x = targetX;
@@ -107,15 +113,17 @@ export class BoardView extends Container {
       container.addChild(keyGfx);
     }
 
-    // 3. Obstacle HP badge if applicable
+    // 3. Obstacle HP badge if applicable (frequently changing counter rendered with BitmapText)
     if (cube.isObstacle && cube.hp > 1) {
-      const hpStyle = new TextStyle({
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: Math.max(10, Math.floor(this.tileSize * 0.36)),
-        fontWeight: 'bold',
-        fill: 0xffffff,
+      GraphicAssets.ensureBitmapFont();
+      const hpText = new BitmapText({
+        text: `${cube.hp}`,
+        style: {
+          fontFamily: GraphicAssets.COUNTER_FONT_NAME,
+          fontSize: Math.max(10, Math.floor(this.tileSize * 0.36)),
+        },
       });
-      const hpText = new Text({ text: `${cube.hp}`, style: hpStyle });
+      hpText.label = 'hpBadge';
       hpText.anchor.set(0.5);
       hpText.x = this.tileSize / 2;
       hpText.y = this.tileSize / 2;

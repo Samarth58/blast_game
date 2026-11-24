@@ -5,7 +5,7 @@ import { GameScene } from '../../src/presentation/GameScene';
 import { BoardView } from '../../src/presentation/BoardView';
 import { SlotTrayView } from '../../src/presentation/SlotTrayView';
 import { QueueView } from '../../src/presentation/QueueView';
-import { Text } from 'pixi.js';
+import { BitmapText } from 'pixi.js';
 
 function deepFreeze<T>(obj: T): T {
   if (obj === null || typeof obj !== 'object') {
@@ -87,7 +87,8 @@ describe('ViewStateSync (Read-Only Synchronization & Immutability)', () => {
     const shooterSprite = trayView.getShooterSprite(0)!;
     expect(shooterSprite).toBeDefined();
 
-    const badge = shooterSprite.getChildByLabel('ammoBadge') as Text;
+    const badge = shooterSprite.getChildByLabel('ammoBadge') as BitmapText;
+    expect(badge).toBeInstanceOf(BitmapText);
     expect(badge.text).toBe('20');
 
     // Ammo decrements to 19
@@ -127,5 +128,61 @@ describe('ViewStateSync (Read-Only Synchronization & Immutability)', () => {
     ]);
 
     expect(queueView.isColumnLocked(1)).toBe(false);
+  });
+
+  it('renders obstacle HP using BitmapText and updates when HP changes', () => {
+    const boardView = new BoardView({ columns: 2, rows: 2 });
+    boardView.update([
+      { id: 'obs_1', color: 'yellow', hp: 10, maxHp: 10, col: 0, row: 0, isObstacle: true },
+    ]);
+
+    const sprite = boardView.getCubeSprite('obs_1')!;
+    expect(sprite).toBeDefined();
+
+    const hpBadge = sprite.getChildByLabel('hpBadge') as BitmapText;
+    expect(hpBadge).toBeInstanceOf(BitmapText);
+    expect(hpBadge.text).toBe('10');
+
+    // Obstacle takes damage: HP decrements to 9
+    boardView.update([
+      { id: 'obs_1', color: 'yellow', hp: 9, maxHp: 10, col: 0, row: 0, isObstacle: true },
+    ]);
+    expect(hpBadge.text).toBe('9');
+  });
+
+  it('strictly guarantees core state remains identical before and after presentation updates', () => {
+    const controller = new GameController(SCRIPTED_LEVEL);
+    const scene = new GameScene({ controller });
+
+    // 1. Capture deterministic core-state snapshot before presentation updates
+    const captureCoreState = () => ({
+      status: controller.getStatus(),
+      lossReason: controller.getLossReason(),
+      totalTicks: controller.getTotalTicks(),
+      cubes: controller.getBoard().getAllCubes().map((c) => ({ ...c })),
+      slots: controller.getSlotTray().getAllSlots().map((s) => ({
+        ...s,
+        shooter: s.shooter ? { ...s.shooter } : null,
+      })),
+      queue: controller.getQueue().getAllColumns().map((col) => ({
+        ...col,
+        shooters: col.shooters.map((s) => ({ ...s })),
+      })),
+      bullets: controller.getBulletSystem().getActiveBullets().map((b) => ({ ...b })),
+    });
+
+    const beforeSnapshot = captureCoreState();
+
+    // 2. Perform repeated presentation updates on BoardView, SlotTrayView, QueueView, and GameScene
+    scene.boardView.update(controller.getBoard().getAllCubes());
+    scene.slotTrayView.update(controller.getSlotTray().getAllSlots());
+    scene.queueView.update(controller.getQueue().getAllColumns());
+    scene.syncFromController(controller);
+
+    // 3. Capture core-state snapshot after presentation updates
+    const afterSnapshot = captureCoreState();
+
+    // 4. Assert that the core state is 100% unchanged
+    expect(afterSnapshot).toEqual(beforeSnapshot);
   });
 });

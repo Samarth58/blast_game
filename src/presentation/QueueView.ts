@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics, Text, TextStyle, BitmapText } from 'pixi.js';
 import { QueueColumnDef, ShooterDef } from '../core/types';
 import { GraphicAssets } from './GraphicAssets';
 import { PRESENTATION_LAYOUT } from './theme';
@@ -82,6 +82,11 @@ export class QueueView extends Container {
           sprite = this.createQueueShooterSprite(shooter, isHead);
           this.shooterSprites.set(shooter.id, sprite);
           this.columnsContainer.addChild(sprite);
+        } else if (!shooter.isMystery) {
+          const badge = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+          if (badge && badge.text !== `${shooter.ammo}`) {
+            badge.text = `${shooter.ammo}`;
+          }
         }
 
         sprite.x = colX;
@@ -144,14 +149,15 @@ export class QueueView extends Container {
       qText.y = this.blockHeight / 2 + 2;
       container.addChild(qText);
     } else {
-      // Ammo Badge
-      const ammoStyle = new TextStyle({
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: isHead ? 16 : 14,
-        fontWeight: 'bold',
-        fill: isHead ? 0xffffff : 0x94a3b8,
+      // Ammo Badge (frequently changing counter rendered with BitmapText)
+      GraphicAssets.ensureBitmapFont();
+      const ammoText = new BitmapText({
+        text: `${shooter.ammo}`,
+        style: {
+          fontFamily: GraphicAssets.COUNTER_FONT_NAME,
+          fontSize: isHead ? 16 : 14,
+        },
       });
-      const ammoText = new Text({ text: `${shooter.ammo}`, style: ammoStyle });
       ammoText.label = 'ammoBadge';
       ammoText.anchor.set(0.5);
       ammoText.x = this.colWidth * 0.65;

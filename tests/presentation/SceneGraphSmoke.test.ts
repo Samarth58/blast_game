@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Graphics } from 'pixi.js';
+import { Graphics, BitmapText } from 'pixi.js';
 import { GameController } from '../../src/core/GameController';
 import { SCRIPTED_LEVEL } from '../../src/fixtures/scriptedLevel';
 import { GameScene } from '../../src/presentation/GameScene';
@@ -56,5 +56,24 @@ describe('SceneGraphSmoke (Headless Scene-Graph Smoke Tests)', () => {
     // Verify GraphicAssets returns the identical context instance directly
     const directBlueContext = GraphicAssets.getCubeContext('blue', scene.boardView.tileSize, false);
     expect(gfx1.context).toBe(directBlueContext);
+  });
+
+  it('renders frequently changing counters (obstacle HP and shooter ammo) as BitmapText', () => {
+    const controller = new GameController(SCRIPTED_LEVEL);
+    const scene = new GameScene({ controller });
+
+    // 1. Obstacle HP in BoardView (c_3_3 is an obstacle with hp: 10)
+    const obsSprite = scene.boardView.getCubeSprite('c_3_3')!;
+    expect(obsSprite).toBeDefined();
+    const hpBadge = obsSprite.getChildByLabel('hpBadge') as BitmapText;
+    expect(hpBadge).toBeInstanceOf(BitmapText);
+    expect(hpBadge.text).toBe('10');
+
+    // 2. Shooter Ammo in QueueView (q_0_0 has ammo: 20)
+    const queueShooter = scene.queueView.getShooterSprite('q_0_0')!;
+    expect(queueShooter).toBeDefined();
+    const ammoBadge = queueShooter.getChildByLabel('ammoBadge') as BitmapText;
+    expect(ammoBadge).toBeInstanceOf(BitmapText);
+    expect(ammoBadge.text).toBe('20');
   });
 });
