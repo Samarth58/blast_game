@@ -64,7 +64,7 @@ export class GraphicAssets {
       const hlMargin = Math.max(3, Math.round(size * 0.1));
       const hlHeight = Math.max(2, Math.round(size * 0.18));
       ctx.roundRect(hlMargin, 2, size - hlMargin * 2, hlHeight, Math.round(hlHeight / 2));
-      ctx.fill({ color: colDef.highlight, alpha: 0.55 });
+      ctx.fill({ color: 0xffffff, alpha: 0.55 });
 
       // 4. Colorblind geometric symbol centered with contrast shadow
       const symRadius = size * 0.2;
@@ -119,7 +119,7 @@ export class GraphicAssets {
 
       // 3. Tactile top highlight bar
       ctx.roundRect(8, 2, width - 16, 4, 2);
-      ctx.fill({ color: colDef.highlight, alpha: 0.6 });
+      ctx.fill({ color: 0xffffff, alpha: 0.6 });
 
       // 4. Launcher nozzle / turret notch at top center
       const notchW = Math.round(width * 0.26);
@@ -128,7 +128,7 @@ export class GraphicAssets {
       ctx.roundRect(notchX, 0, notchW, notchH, 2);
       ctx.fill({ color: colDef.border });
       ctx.roundRect(notchX + 2, 1, notchW - 4, 2, 1);
-      ctx.fill({ color: colDef.highlight, alpha: 0.5 });
+      ctx.fill({ color: 0xffffff, alpha: 0.5 });
 
       // 5. Tactile grip ridges on the left/right flanks
       const gripY = Math.round(height * 0.38);
@@ -160,7 +160,7 @@ export class GraphicAssets {
 
   /**
    * Shared slot frame context for the 5 active launcher slots.
-   * Rendered as a tactile recessed mechanical cradle with guide chevrons.
+   * Rendered as a light mechanical cradle socket with soft sunken depth.
    */
   public static getSlotFrameContext(size: number): GraphicsContext {
     if (!this.slotFrameContext) {
@@ -169,18 +169,18 @@ export class GraphicAssets {
 
       // 1. Outer subtle frame highlight rim
       ctx.roundRect(0, 0, size, size, radius);
-      ctx.fill({ color: PRESENTATION_LAYOUT.slotWellHighlight, alpha: 0.35 });
+      ctx.fill({ color: PRESENTATION_LAYOUT.slotWellHighlight, alpha: 0.7 });
 
-      // 2. Inset dark recessed well
+      // 2. Inset soft sunken socket well
       ctx.roundRect(1, 2, size - 2, size - 3, radius - 1);
       ctx.fill({ color: PRESENTATION_LAYOUT.slotWellBg });
       ctx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.slotWellBorder });
 
-      // 3. Inner shadow on top edge (sunken socket feel)
+      // 3. Inner shadow on top edge (subtle sunken socket feel)
       ctx.roundRect(4, 3, size - 8, 4, 2);
-      ctx.fill({ color: 0x090b14, alpha: 0.7 });
+      ctx.fill({ color: 0xd0c9bb, alpha: 0.45 });
 
-      // 4. Mechanical corner brackets
+      // 4. Mechanical corner brackets in muted slate
       const bLen = 10;
       // Top-left
       ctx.moveTo(6, 6 + bLen);
@@ -198,7 +198,7 @@ export class GraphicAssets {
       ctx.moveTo(size - 6 - bLen, size - 6);
       ctx.lineTo(size - 6, size - 6);
       ctx.lineTo(size - 6, size - 6 - bLen);
-      ctx.stroke({ width: 1.5, color: 0x3d496e });
+      ctx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.slotBracket });
 
       // 5. Upward launch guide chevron in base plate
       const cx = size / 2;
@@ -206,7 +206,7 @@ export class GraphicAssets {
       ctx.moveTo(cx - 7, cy + 3);
       ctx.lineTo(cx, cy - 4);
       ctx.lineTo(cx + 7, cy + 3);
-      ctx.stroke({ width: 2, color: 0x475569, alpha: 0.6 });
+      ctx.stroke({ width: 2, color: PRESENTATION_LAYOUT.slotChevron, alpha: 0.65 });
 
       this.slotFrameContext = ctx;
     }

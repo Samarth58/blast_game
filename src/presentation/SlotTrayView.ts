@@ -10,7 +10,7 @@ export interface SlotTrayViewOptions {
 /**
  * Procedural Slot Tray View rendering the 5 active launcher slots.
  * Manages frame outlines, assigned shooters, and live ammunition countdowns.
- * Styled as a mechanical launcher deck with molded recessed cradles.
+ * Styled as a light mechanical launcher deck with molded recessed cradles.
  */
 export class SlotTrayView extends Container {
   public readonly capacity: number;
@@ -39,18 +39,18 @@ export class SlotTrayView extends Container {
 
     // Tactile Launcher Tray Deck (Zone 2)
     this.backgroundGfx = new Graphics();
-    // 1. Outer drop shadow
-    this.backgroundGfx.roundRect(bounds.x, bounds.y + 3, bounds.width, bounds.height, 16);
-    this.backgroundGfx.fill({ color: 0x080b15, alpha: 0.6 });
+    // 1. Soft realistic drop shadow
+    this.backgroundGfx.roundRect(bounds.x, bounds.y + 2, bounds.width, bounds.height, 16);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.softShadow, alpha: PRESENTATION_LAYOUT.softShadowAlpha });
 
-    // 2. Main deck plate
+    // 2. Main deck plate (soft ivory)
     this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 16);
     this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
     this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
 
     // 3. Top rim highlight
     this.backgroundGfx.roundRect(bounds.x + 8, bounds.y + 1, bounds.width - 16, 2, 1);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.5 });
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.9 });
 
     // 4. Recessed launch cradle trench connecting the slots
     const trenchPad = 6;
@@ -61,8 +61,8 @@ export class SlotTrayView extends Container {
       this.slotSize + trenchPad * 2,
       12
     );
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.darkSurface });
-    this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.slotWellBorder, alpha: 0.6 });
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.slotWellBg });
+    this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.slotWellBorder });
 
     this.addChild(this.backgroundGfx);
 
@@ -84,12 +84,12 @@ export class SlotTrayView extends Container {
       frameGfx.y = this.startY;
       this.framesContainer.addChild(frameGfx);
 
-      // Subtle embossed slot index label
+      // Dark charcoal slot index label for clear readability
       const indexStyle = new TextStyle({
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: 11,
         fontWeight: 'bold',
-        fill: 0x64748b,
+        fill: PRESENTATION_LAYOUT.slotNumber,
       });
       const indexText = new Text({ text: `${i + 1}`, style: indexStyle });
       indexText.anchor.set(0.5);
@@ -157,8 +157,8 @@ export class SlotTrayView extends Container {
 
     const pillBg = new Graphics();
     pillBg.roundRect(pillX - pillW / 2, pillY - pillH / 2, pillW, pillH, 5);
-    pillBg.fill({ color: 0x090d16, alpha: 0.85 });
-    pillBg.stroke({ width: 1, color: 0x475569, alpha: 0.7 });
+    pillBg.fill({ color: 0x0f172a, alpha: 0.88 });
+    pillBg.stroke({ width: 1, color: 0x475569, alpha: 0.8 });
     container.addChild(pillBg);
 
     // Numeric Ammo Badge (frequently changing counter rendered with BitmapText)

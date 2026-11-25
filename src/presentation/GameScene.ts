@@ -30,7 +30,7 @@ export class GameScene extends Container {
     const slotTrayModel = controller.getSlotTray();
     const queueModel = controller.getQueue();
 
-    // 1. Outer Viewport Stage Frame (540x960) with subtle ambient border
+    // 1. Outer Viewport Stage Frame (540x960) with subtle warm border
     this.outerFrameGfx = new Graphics();
     this.outerFrameGfx.roundRect(
       3,
@@ -39,7 +39,7 @@ export class GameScene extends Container {
       PRESENTATION_LAYOUT.logicalHeight - 6,
       18
     );
-    this.outerFrameGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder, alpha: 0.6 });
+    this.outerFrameGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.stageBorder, alpha: 0.8 });
     this.addChild(this.outerFrameGfx);
 
     // 2. Polished Casual Game Header Banner (LEVEL 1 plaque, NO developer tags/jargon)
@@ -47,7 +47,7 @@ export class GameScene extends Container {
     this.renderHeader(controller.levelData.name);
     this.addChild(this.headerContainer);
 
-    // 3. Zone 1: Target Board View (Tactile puzzle mosaic)
+    // 3. Zone 1: Target Board View (Tactile puzzle mosaic on crisp white surface)
     this.boardView = new BoardView({
       columns: boardModel.columns,
       rows: boardModel.rows,
@@ -79,16 +79,16 @@ export class GameScene extends Container {
 
     // Header backing plate
     const headerBg = new Graphics();
-    // Drop shadow
+    // Soft realistic shadow
     headerBg.roundRect(headerX, headerY + 2, headerWidth, headerH, 14);
-    headerBg.fill({ color: 0x090c16, alpha: 0.5 });
+    headerBg.fill({ color: PRESENTATION_LAYOUT.softShadow, alpha: PRESENTATION_LAYOUT.softShadowAlpha });
     // Main plate
     headerBg.roundRect(headerX, headerY, headerWidth, headerH, 14);
     headerBg.fill({ color: PRESENTATION_LAYOUT.cardBackground });
     headerBg.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
     // Top highlight rim
     headerBg.roundRect(headerX + 10, headerY + 1, headerWidth - 20, 2, 1);
-    headerBg.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.5 });
+    headerBg.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.9 });
 
     this.headerContainer.addChild(headerBg);
 
@@ -99,13 +99,13 @@ export class GameScene extends Container {
     const plaqueY = headerY + (headerH - plaqueH) / 2;
 
     const plaqueGfx = new Graphics();
-    // Plaque base
+    // Plaque base (crisp white plaque with subtle warm border)
     plaqueGfx.roundRect(plaqueX, plaqueY, plaqueW, plaqueH, 8);
-    plaqueGfx.fill({ color: PRESENTATION_LAYOUT.slotWellBg });
-    plaqueGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.slotWellHighlight, alpha: 0.7 });
-    // Subtle inner sheen
-    plaqueGfx.roundRect(plaqueX + 4, plaqueY + 2, plaqueW - 8, 2, 1);
-    plaqueGfx.fill({ color: 0xffffff, alpha: 0.2 });
+    plaqueGfx.fill({ color: 0xffffff });
+    plaqueGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
+    // Subtle top highlight
+    plaqueGfx.roundRect(plaqueX + 4, plaqueY + 1, plaqueW - 8, 2, 1);
+    plaqueGfx.fill({ color: 0xffffff, alpha: 0.6 });
     this.headerContainer.addChild(plaqueGfx);
 
     // Clean game level display: never display developer milestone text
@@ -118,7 +118,7 @@ export class GameScene extends Container {
       fontFamily: 'system-ui, -apple-system, sans-serif',
       fontSize: 15,
       fontWeight: 'bold',
-      fill: 0xf8fafc,
+      fill: PRESENTATION_LAYOUT.textDark,
       letterSpacing: 2,
     });
     const titleText = new Text({ text: displayTitle, style: titleStyle });

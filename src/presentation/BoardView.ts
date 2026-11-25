@@ -12,7 +12,7 @@ export interface BoardViewOptions {
 /**
  * Procedural Board View rendering the 2D top-anchored mosaic board.
  * Employs shared GraphicsContext per color and strictly preserves static gaps.
- * Styled as a tactile puzzle tray with recessed well and beveled rim.
+ * Styled with a warm neutral frame and a crisp pure white recessed grid surface.
  */
 export class BoardView extends Container {
   public readonly columns: number;
@@ -49,20 +49,20 @@ export class BoardView extends Container {
 
     // Tactile Puzzle Board Tray
     this.backgroundGfx = new Graphics();
-    // 1. Outer drop shadow
-    this.backgroundGfx.roundRect(bounds.x, bounds.y + 3, bounds.width, bounds.height, 16);
-    this.backgroundGfx.fill({ color: 0x080b15, alpha: 0.6 });
+    // 1. Soft realistic drop shadow
+    this.backgroundGfx.roundRect(bounds.x, bounds.y + 2, bounds.width, bounds.height, 16);
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.softShadow, alpha: PRESENTATION_LAYOUT.softShadowAlpha });
 
-    // 2. Main raised tray border plate
+    // 2. Main raised tray border plate (soft ivory)
     this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 16);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
-    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.boardFrame });
+    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.boardBorder });
 
     // 3. Top rim highlight
     this.backgroundGfx.roundRect(bounds.x + 8, bounds.y + 1, bounds.width - 16, 2, 1);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.5 });
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.9 });
 
-    // 4. Inset recessed grid well behind the cubes
+    // 4. Inset recessed grid surface behind cubes (crisp pure white)
     const wellPad = 8;
     this.backgroundGfx.roundRect(
       this.gridStartX - wellPad,
@@ -71,8 +71,8 @@ export class BoardView extends Container {
       totalGridH + wellPad * 2,
       10
     );
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.darkSurface });
-    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.slotWellBorder, alpha: 0.7 });
+    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.boardSurface });
+    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.boardBorder });
 
     this.addChild(this.backgroundGfx);
 
@@ -141,12 +141,12 @@ export class BoardView extends Container {
     if (cube.isObstacle && cube.hp > 1) {
       GraphicAssets.ensureBitmapFont();
 
-      // HP badge pill background for maximum legibility
+      // HP badge pill background for maximum legibility on metallic cube
       const pillW = Math.max(20, Math.floor(this.tileSize * 0.52));
       const pillH = Math.max(14, Math.floor(this.tileSize * 0.38));
       const pillGfx = new Graphics();
       pillGfx.roundRect((this.tileSize - pillW) / 2, (this.tileSize - pillH) / 2 + 1, pillW, pillH, 4);
-      pillGfx.fill({ color: 0x090d16, alpha: 0.85 });
+      pillGfx.fill({ color: 0x0f172a, alpha: 0.88 });
       pillGfx.stroke({ width: 1, color: 0x64748b, alpha: 0.8 });
       container.addChild(pillGfx);
 

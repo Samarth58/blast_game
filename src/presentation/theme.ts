@@ -74,6 +74,8 @@ export const TASTE_COLORS: Record<string, ColorDef> = {
 
 /**
  * Geometric layout bounds and surface materials for the 540x960 viewport.
+ * Light theme: warm off-white canvas, crisp white board, soft ivory staging panels,
+ * realistic subtle warm shadows, and dark charcoal text.
  */
 export const PRESENTATION_LAYOUT = {
   logicalWidth: 540,
@@ -103,22 +105,39 @@ export const PRESENTATION_LAYOUT = {
     height: 290,
   },
 
-  // Surfaces & Materials
-  darkSurface: 0x121526, // Rich midnight blue/slate game backdrop
-  stageBackdrop: 0x181c30, // Elevated staging surface
-  cardBackground: 0x1a2035, // Dimensional panel background
-  cardBorder: 0x2d3756, // Subtle beveled panel border
-  cardInnerShadow: 0x101424, // Inset depth tone
-  cardHighlight: 0x3b4668, // Top edge rim light
+  // Light Theme Surfaces & Materials
+  mainBackground: 0xf5f3ed, // Warm off-white main background (#F5F3ED)
+  darkSurface: 0xf5f3ed, // Backwards-compatible alias for main canvas (#F5F3ED)
+  stageBackdrop: 0xefece3, // Slightly darker neutral for stage edge (#EFECE3)
+  stageBorder: 0xdcd6cb, // Subtle warm grey stage border (#DCD6CB)
+
+  boardFrame: 0xfaf8f3, // Soft ivory panel for board backing (#FAF8F3)
+  boardSurface: 0xffffff, // Pure crisp white board grid surface (#FFFFFF)
+  boardBorder: 0xddd8ce, // Subtle warm grey board border (#DDD8CE)
+
+  cardBackground: 0xfaf8f3, // Soft ivory panel background (#FAF8F3)
+  cardBorder: 0xe2ddd4, // Subtle warm grey panel border (#E2DDD4)
+  cardInnerShadow: 0xe5e0d5, // Inset depth tone
+  cardHighlight: 0xffffff, // Top edge white rim light (#FFFFFF)
+
+  softShadow: 0x8a8475, // Soft realistic warm shadow tint
+  softShadowAlpha: 0.14, // Subtle shadow alpha (avoids heavy dark shadows)
 
   // Slot tray specific tones
-  slotWellBg: 0x141829,
-  slotWellBorder: 0x252c46,
-  slotWellHighlight: 0x364064,
+  slotWellBg: 0xebe7de, // Soft sunken grey recessed socket (#EBE7DE)
+  slotWellBorder: 0xd8d2c5, // Muted socket rim (#D8D2C5)
+  slotWellHighlight: 0xffffff, // White lip highlight
+  slotBracket: 0x9ca3af, // Muted alignment bracket
+  slotChevron: 0x9ca3af, // Muted upward launch chevron
+  slotNumber: 0x374151, // Dark charcoal slot numeral (#374151)
 
   // Queue specific tones
-  queueTrackBg: 0x15192c,
-  queueTrackBorder: 0x262e49,
+  queueTrackBg: 0xebe7de, // Soft sunken grey conveyor lane (#EBE7DE)
+  queueTrackBorder: 0xd8d2c5, // Muted track border (#D8D2C5)
+
+  // Typography
+  textDark: 0x1e232a, // Dark charcoal text (#1E232A)
+  textMuted: 0x4b5563, // Medium charcoal/slate (#4B5563)
 
   // Accents
   goldKey: 0xfbbf24,
@@ -128,7 +147,7 @@ export const PRESENTATION_LAYOUT = {
   padlockBody: 0xf59e0b,
   padlockBorder: 0xb45309,
   padlockShackle: 0xe2e8f0,
-  padlockShackleShadow: 0x94a3b8,
+  padlockShackleShadow: 0xa8a29e,
 };
 
 export function getColorDef(color: ColorId, isObstacle = false): ColorDef {
