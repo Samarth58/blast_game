@@ -29,11 +29,13 @@ export class BulletSystem {
     const bulletId = `b_${this.bulletIdCounter}`;
 
     // Slot position in logical board coordinate space
-    const startX = (slotIndex / Math.max(1, totalSlots - 1)) * (boardColumns - 1);
+    const startX = totalSlots > 1
+      ? (slotIndex / (totalSlots - 1)) * (boardColumns - 1)
+      : (boardColumns - 1) / 2;
     const startY = boardRows + 0.8; // Just below board
 
-    const targetX = target.col;
-    const targetY = target.row;
+    const targetX = target.col + ((target.width ?? 1) - 1) / 2;
+    const targetY = target.row + ((target.height ?? 1) - 1) / 2;
 
     const distance = Math.hypot(targetX - startX, targetY - startY);
     const tilesPerTick = this.config.bulletSpeedTilesPerSec / 60;
@@ -84,6 +86,9 @@ export class BulletSystem {
 
     for (const bullet of this.bullets) {
       bullet.progress += bullet.progressPerTick;
+      const currentClamped = Math.min(1.0, bullet.progress);
+      const currentX = bullet.startX + (bullet.targetX - bullet.startX) * currentClamped;
+      const currentY = bullet.startY + (bullet.targetY - bullet.startY) * currentClamped;
 
       // In-flight retargeting check if target was destroyed mid-flight
       let targetCube = board.getCube(bullet.targetCubeId);
@@ -99,15 +104,15 @@ export class BulletSystem {
         if (newTarget && newTarget.id !== bullet.targetCubeId) {
           const oldTargetId = bullet.targetCubeId;
           bullet.targetCubeId = newTarget.id;
-          bullet.targetX = newTarget.col;
-          bullet.targetY = newTarget.row;
+          bullet.targetX = newTarget.col + ((newTarget.width ?? 1) - 1) / 2;
+          bullet.targetY = newTarget.row + ((newTarget.height ?? 1) - 1) / 2;
 
-          // Re-evaluate distance from current position
-          const remDist = Math.hypot(bullet.targetX - bullet.x, bullet.targetY - bullet.y);
+          // Re-evaluate distance from exact current position
+          const remDist = Math.hypot(bullet.targetX - currentX, bullet.targetY - currentY);
           const tilesPerTick = this.config.bulletSpeedTilesPerSec / 60;
           bullet.progress = 0;
-          bullet.startX = bullet.x;
-          bullet.startY = bullet.y;
+          bullet.startX = currentX;
+          bullet.startY = currentY;
           bullet.progressPerTick = remDist > 0 ? tilesPerTick / remDist : 1.0;
 
           events.push({
@@ -120,6 +125,12 @@ export class BulletSystem {
 
           targetCube = newTarget;
         }
+      }
+
+      // Track target cube position if it shifted under gravity
+      if (targetCube && targetCube.hp > 0) {
+        bullet.targetX = targetCube.col + ((targetCube.width ?? 1) - 1) / 2;
+        bullet.targetY = targetCube.row + ((targetCube.height ?? 1) - 1) / 2;
       }
 
       // Interpolate current coordinates
@@ -162,6 +173,17 @@ export class BulletSystem {
               color: targetCube.color,
               droppedKey: damageResult.droppedKey,
             });
+
+            for (const rep of damageResult.replenishedCubes) {
+              events.push({
+                type: 'CUBE_REPLENISHED',
+                tick: currentTick,
+                cubeId: rep.id,
+                col: rep.col,
+                row: rep.row,
+                color: rep.color,
+              });
+            }
           }
         }
       } else {

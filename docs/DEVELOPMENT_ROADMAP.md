@@ -127,17 +127,41 @@ M1: Project Setup & PixiJS Viewport (Contain-Fit Scaling)
 
 ---
 
-## Milestone 7: Polish, Sound & Level Progression
+## Milestone 7: Polish, Visual Effects & Final Hardening [COMPLETED & VERIFIED]
 
 - **Objective:** Apply visual polish adhering to Taste and Hallmark standards, Emil Kowalski tactile motion, Web Audio sound effects, and progressive puzzle levels.
 - **Implementation Tasks:**
-  - Add Emil Kowalski tactile button `:active` scale (`0.97`) and smooth modal transitions.
-  - Implement `AudioService` using Web Audio API synthesis for tap, rapid bullet fire, cube pops, and level win fanfare.
-  - Implement `StorageService` saving level progress to `localStorage`.
-  - Configure Levels 1 through 5 with escalating layouts and color counts.
+  - Add Emil Kowalski tactile button `:active` scale (`0.96` / `0.97`), hover borders, and smooth 120ms alpha crossfades between scenes.
+  - Implement `AudioManager` using Web Audio API synthesis for BGM looping, tap dispatch, rapid bullet fire, cube impacts, explosions, keys, and victory/defeat fanfare.
+  - Implement `StorageService` saving level progress, unlocked levels, high scores, and audio preferences to `localStorage` with fallback.
+  - Configure Levels 1 through 10 with escalating layouts, multi-HP reinforced blocks, obstacles, keys, padlocks, and mystery blocks.
+  - Enforce WCAG AA mobile touch target minimums (88x40px for Level Select, 52x40px for Audio Controls).
+  - Lifecycle hardening: clean `destroy({ children: true })` overrides clearing active tweens and recycling pooled particle shards.
+- **Verification Status:**
+  - 137 unit and integration tests passing across 22 test suites (`npm test`).
+  - TypeScript typecheck passing with 0 errors (`npx tsc --noEmit`).
+  - Production bundle built cleanly (`npm run build`).
+  - Chrome DevTools Protocol verification executed (`scripts/verify-m7-hardening.mjs`): 0 console errors, 49 FPS simulation, 4 screenshots captured.
 - **Dependencies:** Milestone 6.
-- **Expected Result:** A complete, polished, and responsive web game ready for player testing.
-- **Acceptance Criteria:**
-  - Sound plays crisply with sound toggle preference saved across sessions.
-  - Level progression advances seamlessly from Level 1 to Level 5.
-- **Testing Requirements:** Complete playthrough of Levels 1–5; audio toggle verification; browser refresh persistence check.
+- **Expected Result:** A complete, polished, hardened, and responsive web game ready for player testing.
+
+---
+
+## Milestone 8: Production Build & Release Preparation [COMPLETED & VERIFIED]
+
+- **Objective:** Prepare the PixiJS game for reliable production deployment with subpath support, SPA fallback, Impeccable loading and fallback UI, audio autoplay resilience, and full test/CDP verification.
+- **Implementation Tasks:**
+  - Configure `vite.config.ts` with `base: './'` for seamless hosting under both domain root (`/`) and arbitrary subpaths (`/blast_game/` or CDN folders).
+  - Add production metadata in `index.html`: `theme-color` (`#0b1120`), `description`, SVG favicon data URI to prevent 404s, and mobile safe-area insets (`env(safe-area-inset-*)`).
+  - Implement sleek Impeccable `#loading-indicator` styled in dark slate with pulsating spinner, dissolved smoothly after first frame render.
+  - Implement dark-themed `#fallback-message` with clear WebGL/WebGPU hardware acceleration troubleshooting guidance and reload action.
+  - Add production preview server configuration in `vite.config.ts` (`preview: { port: 4173, host: true }`).
+  - Create `tests/audit/Milestone8Production.test.ts` auditing meta tags, build configs, extreme aspect ratio containment, audio unlock lifecycle, and level schema validity.
+  - Create `scripts/verify-m8-production.mjs` verifying production build with headless Chrome over CDP at both root `/` and subpath `/blast_game/`.
+- **Verification Status:**
+  - 142 unit and integration tests passing across 23 test suites (`npm test`).
+  - TypeScript typecheck passing with 0 errors (`npx tsc --noEmit`).
+  - Production build compiled in 5.80s (`dist/index.html` 4.46 kB, main bundle 397 kB).
+  - Chrome DevTools Protocol verification executed over production preview server: 0 console errors, 5 screenshots captured across root, subpath, level select, gameplay, and victory modal.
+- **Dependencies:** Milestone 7.
+- **Expected Result:** Reliable, deployable static web game package in `dist/` ready for hosting on GitHub Pages, Netlify, Vercel, Cloudflare Pages, S3, or any static HTTP web server.

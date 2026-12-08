@@ -2,12 +2,34 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Blast Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1120" />
+    <meta name="description" content="Blast Game - High-performance tactile block-blasting arcade puzzle game built with PixiJS 8." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2338bdf8'/><path d='M8 16h16M16 8v16' stroke='%230f172a' stroke-width='4' stroke-linecap='round'/></svg>" />
+    <title>This is Blast!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Capriola&family=Source+Code+Pro:wght@700&display=swap" rel="stylesheet" />
     <style>
+      /* Hallmark · genre: playful · built: the project · redesign: polish */
       :root {
-        --bg-color: #F5F3ED;
-        --border-color: #DDD8CE;
+        --bg-color: #A9C4F5;
+        --bg-grad-start: #dbeafe;
+        --bg-grad-mid: #e0f2fe;
+        --bg-grad-end: #eff6ff;
+        --surface-color: #f8fafc;
+        --border-color: #D6E3FF;
+        --accent-sky: #0061A7;
+        --accent-sky-hover: #004c84;
+        --text-primary: #1e293b;
+        --text-secondary: #334155;
+        --danger-border: #dc2626;
+        --danger-text: #b91c1c;
+        --a11y-bg: #fffdf5;
+        --a11y-text: #151c26;
+        --spinner-track: rgba(0, 97, 167, 0.18);
+        --canvas-shadow-lg: rgba(15, 23, 42, 0.12);
+        --canvas-shadow-sm: rgba(15, 23, 42, 0.06);
       }
       *, *::before, *::after {
         box-sizing: border-box;
@@ -19,6 +41,7 @@
         height: 100%;
         overflow: hidden;
         overflow-x: clip;
+        background: linear-gradient(180deg, var(--bg-grad-start) 0%, var(--bg-grad-mid) 50%, var(--bg-grad-end) 100%);
         background-color: var(--bg-color);
         display: flex;
         align-items: center;
@@ -27,6 +50,10 @@
         user-select: none;
         -webkit-user-select: none;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
       }
       #game-container {
         position: relative;
@@ -40,24 +67,159 @@
       canvas {
         display: block;
         outline: none;
-        box-shadow: 0 8px 32px rgba(138, 132, 117, 0.18);
+        box-shadow: 0 16px 40px var(--canvas-shadow-lg), 0 4px 12px var(--canvas-shadow-sm);
+        border-radius: 20px;
+      }
+      @media (max-width: 540px), (max-height: 540px) {
+        canvas {
+          border-radius: 0;
+          box-shadow: none;
+        }
+      }
+      #loading-indicator {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        z-index: 10;
+        pointer-events: none;
+        transition: opacity 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      #loading-indicator .brand {
+        font-size: 22px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: var(--accent-sky);
+      }
+      #loading-indicator .spinner {
+        width: 36px;
+        height: 36px;
+        border: 3px solid var(--spinner-track);
+        border-top-color: var(--accent-sky);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading-indicator .spinner {
+          animation: none;
+        }
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
       }
       #fallback-message {
         display: none;
-        color: #b91c1c;
-        background: #fef2f2;
-        padding: 24px;
-        border-radius: 8px;
-        border: 1px solid #fca5a5;
-        max-width: 400px;
+        color: var(--text-primary);
+        background: var(--surface-color);
+        padding: 28px 32px;
+        border-radius: 14px;
+        border: 2px solid var(--danger-border);
+        max-width: 420px;
         text-align: center;
-        line-height: 1.5;
+        line-height: 1.6;
+        z-index: 20;
+      }
+      #fallback-message h2 {
+        margin: 0 0 12px 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--danger-text);
+        letter-spacing: 0.5px;
+        text-wrap: balance;
+      }
+      #fallback-message p {
+        margin: 0 0 20px 0;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      #fallback-message button {
+        background: var(--accent-sky);
+        color: var(--surface-color);
+        border: none;
+        border-radius: 8px;
+        padding: 12px 24px;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      #fallback-message button:hover {
+        background: var(--accent-sky-hover);
+      }
+      #fallback-message button:active {
+        transform: scale(0.97);
+      }
+      #fallback-message button:disabled,
+      #a11y-controls button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      #fallback-message button:focus-visible {
+        outline: 3px solid var(--accent-sky);
+        outline-offset: 2px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      #a11y-controls {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 5;
+        display: flex;
+        gap: 4px;
+        pointer-events: none;
+      }
+      #a11y-controls button {
+        pointer-events: auto;
+        opacity: 0;
+        position: absolute;
+        left: -9999px;
+      }
+      #a11y-controls button:focus-visible {
+        position: static;
+        opacity: 1;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 2px solid var(--accent-sky);
+        background: var(--a11y-bg);
+        color: var(--a11y-text);
+        font-weight: 700;
+        font-size: 12px;
       }
     </style>
   </head>
   <body>
-    <div id="game-container">
-      <div id="fallback-message"></div>
+    <div id="game-container" role="main" aria-label="This is Blast! Game">
+      <div id="loading-indicator" role="status" aria-live="polite">
+        <div class="brand">BLAST GAME</div>
+        <div class="spinner" aria-hidden="true"></div>
+      </div>
+      <div id="fallback-message" role="alert">
+        <h2>Renderer Initialization Failed</h2>
+        <p id="fallback-detail">WebGL or WebGPU hardware acceleration is required to play Blast Game. Please enable hardware acceleration in your browser settings and try again.</p>
+        <button type="button" onclick="window.location.reload()">Reload Game</button>
+      </div>
+      <div id="a11y-controls" aria-label="Game keyboard controls">
+        <button type="button" data-a11y-action="pause">Pause (Esc)</button>
+        <button type="button" data-a11y-col="0">Dispatch Column 1</button>
+        <button type="button" data-a11y-col="1">Dispatch Column 2</button>
+        <button type="button" data-a11y-col="2">Dispatch Column 3</button>
+        <button type="button" data-a11y-col="3">Dispatch Column 4</button>
+        <button type="button" data-a11y-col="4">Dispatch Column 5</button>
+      </div>
+      <div id="game-status-live" class="sr-only" role="status" aria-live="polite"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

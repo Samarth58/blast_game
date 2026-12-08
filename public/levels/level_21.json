@@ -1,0 +1,117 @@
+{
+  "id": 21,
+  "name": "Prism Bastion",
+  "stage": 2,
+  "enableColorMerge": true,
+  "objective": "Clear all cubes",
+  "targetScoreTwoStars": 10000,
+  "targetScoreThreeStars": 18000,
+  "slotCapacity": 5,
+  "board": {
+    "columns": 8,
+    "rows": 8,
+    "cubes": [
+      { "id": "l21_mb_0", "color": "blue", "hp": 6, "maxHp": 6, "col": 1, "row": 1, "width": 2, "height": 2 },
+      { "id": "l21_mb_1", "color": "red", "hp": 6, "maxHp": 6, "col": 5, "row": 1, "width": 2, "height": 2 },
+      { "id": "l21_mb_2", "color": "green", "hp": 6, "maxHp": 6, "col": 1, "row": 4, "width": 2, "height": 2 },
+      { "id": "l21_mb_3", "color": "purple", "hp": 6, "maxHp": 6, "col": 5, "row": 4, "width": 2, "height": 2 },
+
+      { "id": "l21_0_0", "color": "yellow", "hp": 1, "maxHp": 1, "col": 0, "row": 0 },
+      { "id": "l21_1_0", "color": "blue", "hp": 1, "maxHp": 1, "col": 1, "row": 0 },
+      { "id": "l21_2_0", "color": "blue", "hp": 1, "maxHp": 1, "col": 2, "row": 0 },
+      { "id": "l21_3_0", "color": "white", "hp": 1, "maxHp": 1, "col": 3, "row": 0 },
+      { "id": "l21_4_0", "color": "white", "hp": 1, "maxHp": 1, "col": 4, "row": 0 },
+      { "id": "l21_5_0", "color": "red", "hp": 1, "maxHp": 1, "col": 5, "row": 0 },
+      { "id": "l21_6_0", "color": "red", "hp": 1, "maxHp": 1, "col": 6, "row": 0 },
+      { "id": "l21_7_0", "color": "yellow", "hp": 1, "maxHp": 1, "col": 7, "row": 0 },
+
+      { "id": "l21_0_1", "color": "yellow", "hp": 1, "maxHp": 1, "col": 0, "row": 1 },
+      { "id": "l21_3_1", "color": "white", "hp": 1, "maxHp": 1, "col": 3, "row": 1 },
+      { "id": "l21_4_1", "color": "white", "hp": 1, "maxHp": 1, "col": 4, "row": 1 },
+      { "id": "l21_7_1", "color": "yellow", "hp": 1, "maxHp": 1, "col": 7, "row": 1 },
+
+      { "id": "l21_0_2", "color": "green", "hp": 1, "maxHp": 1, "col": 0, "row": 2 },
+      { "id": "l21_3_2", "color": "blue", "hp": 1, "maxHp": 1, "col": 3, "row": 2 },
+      { "id": "l21_4_2", "color": "red", "hp": 1, "maxHp": 1, "col": 4, "row": 2 },
+      { "id": "l21_7_2", "color": "purple", "hp": 1, "maxHp": 1, "col": 7, "row": 2 },
+
+      { "id": "l21_0_3", "color": "green", "hp": 1, "maxHp": 1, "col": 0, "row": 3 },
+      { "id": "l21_1_3", "color": "yellow", "hp": 1, "maxHp": 1, "col": 1, "row": 3 },
+      { "id": "l21_2_3", "color": "blue", "hp": 1, "maxHp": 1, "col": 2, "row": 3 },
+      { "id": "l21_3_3", "color": "white", "hp": 1, "maxHp": 1, "col": 3, "row": 3 },
+      { "id": "l21_4_3", "color": "white", "hp": 1, "maxHp": 1, "col": 4, "row": 3 },
+      { "id": "l21_5_3", "color": "red", "hp": 1, "maxHp": 1, "col": 5, "row": 3 },
+      { "id": "l21_6_3", "color": "yellow", "hp": 1, "maxHp": 1, "col": 6, "row": 3 },
+      { "id": "l21_7_3", "color": "purple", "hp": 1, "maxHp": 1, "col": 7, "row": 3 },
+
+      { "id": "l21_0_4", "color": "green", "hp": 1, "maxHp": 1, "col": 0, "row": 4 },
+      { "id": "l21_3_4", "color": "green", "hp": 1, "maxHp": 1, "col": 3, "row": 4 },
+      { "id": "l21_4_4", "color": "purple", "hp": 1, "maxHp": 1, "col": 4, "row": 4 },
+      { "id": "l21_7_4", "color": "purple", "hp": 1, "maxHp": 1, "col": 7, "row": 4 },
+
+      { "id": "l21_0_5", "color": "yellow", "hp": 1, "maxHp": 1, "col": 0, "row": 5 },
+      { "id": "l21_3_5", "color": "white", "hp": 1, "maxHp": 1, "col": 3, "row": 5 },
+      { "id": "l21_4_5", "color": "white", "hp": 1, "maxHp": 1, "col": 4, "row": 5 },
+      { "id": "l21_7_5", "color": "yellow", "hp": 1, "maxHp": 1, "col": 7, "row": 5 },
+
+      { "id": "l21_0_6", "color": "blue", "hp": 1, "maxHp": 1, "col": 0, "row": 6 },
+      { "id": "l21_1_6", "color": "green", "hp": 1, "maxHp": 1, "col": 1, "row": 6 },
+      { "id": "l21_2_6", "color": "green", "hp": 1, "maxHp": 1, "col": 2, "row": 6 },
+      { "id": "l21_3_6", "color": "yellow", "hp": 1, "maxHp": 1, "col": 3, "row": 6, "hasKey": true },
+      { "id": "l21_4_6", "color": "yellow", "hp": 1, "maxHp": 1, "col": 4, "row": 6, "hasKey": true },
+      { "id": "l21_5_6", "color": "purple", "hp": 1, "maxHp": 1, "col": 5, "row": 6 },
+      { "id": "l21_6_6", "color": "purple", "hp": 1, "maxHp": 1, "col": 6, "row": 6 },
+      { "id": "l21_7_6", "color": "red", "hp": 1, "maxHp": 1, "col": 7, "row": 6 },
+
+      { "id": "l21_0_7", "color": "blue", "hp": 1, "maxHp": 1, "col": 0, "row": 7 },
+      { "id": "l21_1_7", "color": "blue", "hp": 1, "maxHp": 1, "col": 1, "row": 7 },
+      { "id": "l21_2_7", "color": "white", "hp": 1, "maxHp": 1, "col": 2, "row": 7 },
+      { "id": "l21_3_7", "color": "yellow", "hp": 1, "maxHp": 1, "col": 3, "row": 7 },
+      { "id": "l21_4_7", "color": "yellow", "hp": 1, "maxHp": 1, "col": 4, "row": 7 },
+      { "id": "l21_5_7", "color": "white", "hp": 1, "maxHp": 1, "col": 5, "row": 7 },
+      { "id": "l21_6_7", "color": "red", "hp": 1, "maxHp": 1, "col": 6, "row": 7 },
+      { "id": "l21_7_7", "color": "red", "hp": 1, "maxHp": 1, "col": 7, "row": 7 }
+    ],
+    "topQueue": [[], [], [], [], [], [], [], []]
+  },
+  "queue": {
+    "columnCount": 4,
+    "stackDepth": 4,
+    "columns": [
+      {
+        "shooters": [
+          { "id": "l21_s_0_0", "color": "blue", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_0_1", "color": "green", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_0_2", "color": "yellow", "ammo": 8, "maxAmmo": 8 },
+          { "id": "l21_s_0_3", "color": "white", "ammo": 8, "maxAmmo": 8 }
+        ]
+      },
+      {
+        "isLocked": true,
+        "requiredKeys": 2,
+        "shooters": [
+          { "id": "l21_s_1_0", "color": "white", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_1_1", "color": "blue", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_1_2", "color": "red", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_1_3", "color": "purple", "ammo": 10, "maxAmmo": 10 }
+        ]
+      },
+      {
+        "shooters": [
+          { "id": "l21_s_2_0", "color": "yellow", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_2_1", "color": "red", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_2_2", "color": "green", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_2_3", "color": "blue", "ammo": 8, "maxAmmo": 8 }
+        ]
+      },
+      {
+        "shooters": [
+          { "id": "l21_s_3_0", "color": "red", "ammo": 10, "maxAmmo": 10 },
+          { "id": "l21_s_3_1", "color": "purple", "ammo": 10, "maxAmmo": 10, "isMystery": true },
+          { "id": "l21_s_3_2", "color": "yellow", "ammo": 8, "maxAmmo": 8 },
+          { "id": "l21_s_3_3", "color": "purple", "ammo": 8, "maxAmmo": 8 }
+        ]
+      }
+    ]
+  }
+}

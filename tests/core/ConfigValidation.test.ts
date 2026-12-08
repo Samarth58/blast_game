@@ -4,15 +4,15 @@ import { DEFAULT_GAME_CONFIG, validateConfig } from '../../src/config/gameConfig
 describe('GameEngineConfig & Validation', () => {
   it('provides approved defaults with documented provisional classifications', () => {
     expect(DEFAULT_GAME_CONFIG.targetingMode).toBe('board-wide');
-    expect(DEFAULT_GAME_CONFIG.boardGravity).toBe(false);
+    expect(DEFAULT_GAME_CONFIG.boardGravity).toBe(true);
     expect(DEFAULT_GAME_CONFIG.targetSelection).toBe('lowest-y');
     expect(DEFAULT_GAME_CONFIG.jamRule).toBe('all-slots-blocked');
     expect(DEFAULT_GAME_CONFIG.ammoExhaustionLoss).toBe(true);
     expect(DEFAULT_GAME_CONFIG.inFlightRetarget).toBe(true);
     expect(DEFAULT_GAME_CONFIG.contentionPolicy).toBe('independent');
     expect(DEFAULT_GAME_CONFIG.slotCapacity).toBe(5);
-    expect(DEFAULT_GAME_CONFIG.fireRatePerSec).toBe(5);
-    expect(DEFAULT_GAME_CONFIG.bulletSpeedTilesPerSec).toBe(12);
+    expect(DEFAULT_GAME_CONFIG.fireRatePerSec).toBe(10);
+    expect(DEFAULT_GAME_CONFIG.bulletSpeedTilesPerSec).toBe(26);
     expect(DEFAULT_GAME_CONFIG.lockedColumnUnlock).toBe('all-keys-cleared');
     expect(DEFAULT_GAME_CONFIG.mysteryReveal).toBe('on-predecessor-dispatch');
     expect(DEFAULT_GAME_CONFIG.counterSemantics).toBe('total-hp');

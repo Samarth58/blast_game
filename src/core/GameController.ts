@@ -1,10 +1,13 @@
 import {
+  ColorId,
   GameEvent,
   GameStatus,
   LevelData,
   LossReason,
+  SlotIndex,
 } from './types';
 import { GameEngineConfig, validateConfig } from '../config/gameConfig';
+import { DEFAULT_MAGNET_CONFIG } from '../config/boosterConfig';
 import { BoardModel } from './BoardModel';
 import { SlotTrayModel } from './SlotTrayModel';
 import { QueueModel } from './QueueModel';
@@ -22,6 +25,7 @@ export class GameController {
   private status: GameStatus = 'READY';
   private lossReason: LossReason | null = null;
   private totalTicks = 0;
+  private magnetActiveUntilTick: number | null = null;
 
   constructor(levelData: LevelData, configOverrides?: Partial<GameEngineConfig>) {
     this.config = validateConfig(configOverrides);
@@ -32,10 +36,12 @@ export class GameController {
     this.board = new BoardModel(
       { columns: levelData.board.columns, rows: levelData.board.rows },
       levelData.board.cubes,
-      this.config.boardGravity
+      this.config.boardGravity,
+      levelData.board.topQueue
     );
 
-    this.slotTray = new SlotTrayModel(this.config.slotCapacity);
+    const slotCapacity = levelData.slotCapacity ?? this.config.slotCapacity;
+    this.slotTray = new SlotTrayModel(slotCapacity);
 
     this.queue = new QueueModel(
       { columnCount: levelData.queue.columnCount, stackDepth: levelData.queue.stackDepth },
@@ -60,6 +66,10 @@ export class GameController {
     return this.totalTicks;
   }
 
+  public getCurrentTick(): number {
+    return this.totalTicks;
+  }
+
   public getBoard(): BoardModel {
     return this.board;
   }
@@ -74,6 +84,10 @@ export class GameController {
 
   public getBulletSystem(): BulletSystem {
     return this.bulletSystem;
+  }
+
+  public isMagnetActive(): boolean {
+    return this.magnetActiveUntilTick !== null;
   }
 
   /**
@@ -135,6 +149,19 @@ export class GameController {
     }
 
     this.slotTray.assignShooter(targetSlot, shooter);
+    if (this.levelData.enableColorMerge) {
+      const mergeResult = this.slotTray.mergeThreeSameColorShooters();
+      if (mergeResult) {
+        events.push({
+          type: 'SHOOTERS_MERGED',
+          tick: this.totalTicks,
+          color: mergeResult.color as ColorId,
+          mergedSlotIndex: mergeResult.mergedSlotIndex as SlotIndex,
+          clearedSlotIndices: mergeResult.clearedSlotIndices as SlotIndex[],
+          totalAmmo: mergeResult.totalAmmo,
+        });
+      }
+    }
 
     events.push({
       type: 'SHOOTER_DISPATCHED',
@@ -163,6 +190,14 @@ export class GameController {
     const currentTick = this.totalTicks;
     const events: GameEvent[] = [];
 
+    if (this.magnetActiveUntilTick !== null && currentTick >= this.magnetActiveUntilTick) {
+      this.magnetActiveUntilTick = null;
+      events.push({
+        type: 'MAGNET_EXPIRED',
+        tick: currentTick,
+      });
+    }
+
     // 1. Tick cooldowns in slot tray
     this.slotTray.tickCooldowns();
 
@@ -190,6 +225,10 @@ export class GameController {
 
     // 3. Evaluate firing for ready shooters in slots
     const fireIntervalTicks = Math.max(1, Math.round(60 / this.config.fireRatePerSec));
+    const reservedDamage = new Map<string, number>();
+    for (const b of this.bulletSystem.getActiveBullets()) {
+      reservedDamage.set(b.targetCubeId, (reservedDamage.get(b.targetCubeId) ?? 0) + 1);
+    }
 
     for (let slotIdx = 0; slotIdx < this.slotTray.capacity; slotIdx++) {
       if (!this.slotTray.isSlotReadyToFire(slotIdx)) {
@@ -205,10 +244,12 @@ export class GameController {
         slotIdx,
         this.slotTray.capacity,
         this.config.targetSelection,
-        this.config.targetingMode
+        this.config.targetingMode,
+        reservedDamage
       );
 
       if (target !== null) {
+        reservedDamage.set(target.id, (reservedDamage.get(target.id) ?? 0) + 1);
         // Spawn bullet
         const { event: bulletFiredEvent } = this.bulletSystem.spawnBullet(
           slotIdx,
@@ -242,6 +283,7 @@ export class GameController {
             tick: currentTick,
             slotIndex: slotIdx,
             shooterId: shooter.id,
+            color: shooter.color,
           });
 
           this.slotTray.freeSlot(slotIdx);
@@ -270,8 +312,14 @@ export class GameController {
     if (this.slotTray.isFull()) {
       let anyCanFire = false;
       for (const slot of this.slotTray.getOccupiedSlots()) {
-        const matchingTargets = this.board.getExposedCubesByColor(slot.shooter!.color);
-        if (matchingTargets.length > 0) {
+        const target = this.board.selectTarget(
+          slot.shooter!.color,
+          slot.slotIndex,
+          this.slotTray.capacity,
+          this.config.targetSelection,
+          this.config.targetingMode
+        );
+        if (target !== null) {
           anyCanFire = true;
           break;
         }
@@ -294,7 +342,7 @@ export class GameController {
     // Lose Condition B: Ammo Exhaustion (soft-lock prevention)
     if (
       this.config.ammoExhaustionLoss &&
-      this.queue.isEmpty() &&
+      !this.queue.hasAccessibleMoves() &&
       this.slotTray.isEmpty() &&
       this.bulletSystem.getActiveBullets().length === 0 &&
       !this.board.isCleared()
@@ -311,6 +359,201 @@ export class GameController {
     }
 
     return events;
+  }
+
+  /**
+   * Magnet Booster: targets the most abundant exposed color (preferring active slot colors)
+   * and pulls/destroys up to 5 exposed cubes of that color.
+   */
+  public useMagnetBooster(): { success: boolean; events: GameEvent[] } {
+    const events: GameEvent[] = [];
+    if (this.status !== 'PLAYING') {
+      return { success: false, events };
+    }
+
+    // Level 11+: Magnetic attraction + 3-disc merge mechanic
+    if (this.levelData.id >= DEFAULT_MAGNET_CONFIG.enabledFromLevel) {
+      if (this.magnetActiveUntilTick !== null) {
+        return { success: false, events };
+      }
+
+      const durationTicks = Math.max(1, Math.round((DEFAULT_MAGNET_CONFIG.durationMs / 1000) * 60));
+      this.magnetActiveUntilTick = this.totalTicks + durationTicks;
+
+      const excludedIds = new Set(
+        this.bulletSystem.getActiveBullets().map((b) => b.targetCubeId)
+      );
+
+      const { movements, centerCol, centerRow } = this.board.attractMatchingDiscs(
+        DEFAULT_MAGNET_CONFIG.attractionRadius,
+        DEFAULT_MAGNET_CONFIG.minimumMergeGroup,
+        excludedIds
+      );
+
+      events.push({
+        type: 'MAGNET_ACTIVATED',
+        tick: this.totalTicks,
+        durationMs: DEFAULT_MAGNET_CONFIG.durationMs,
+        radius: DEFAULT_MAGNET_CONFIG.attractionRadius,
+        centerCol,
+        centerRow,
+      });
+
+      if (movements.length > 0) {
+        events.push({
+          type: 'DISCS_ATTRACTED',
+          tick: this.totalTicks,
+          movements,
+        });
+      }
+
+      this.finalizeBoosterAction(events);
+      return { success: true, events };
+    }
+
+    const exposed = this.board.getExposedCubes();
+    if (exposed.length === 0) {
+      return { success: false, events };
+    }
+
+    const countsByColor = new Map<string, number>();
+    for (const c of exposed) {
+      countsByColor.set(c.color, (countsByColor.get(c.color) ?? 0) + 1);
+    }
+
+    // Prefer color of an active shooter if exposed, otherwise most abundant exposed color
+    let targetColor = exposed[0].color;
+    let bestScore = -1;
+    const activeColors = new Set(
+      this.slotTray.getOccupiedSlots().map((s) => s.shooter?.color).filter(Boolean)
+    );
+    for (const [color, count] of countsByColor.entries()) {
+      const score = count + (activeColors.has(color) ? 10 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        targetColor = color;
+      }
+    }
+
+    const targets = exposed.filter((c) => c.color === targetColor).slice(0, 5);
+    for (const target of targets) {
+      this.applyBoosterDamage(target.id, target.hp, events);
+    }
+
+    this.finalizeBoosterAction(events);
+    return { success: targets.length > 0, events };
+  }
+
+  /**
+   * Hammer Booster: strikes a specific board cell (col, row), dealing up to 10 damage
+   * to the cube or multi-cell obstacle occupying that cell.
+   */
+  public useHammerBooster(col: number, row: number): { success: boolean; events: GameEvent[] } {
+    const events: GameEvent[] = [];
+    if (this.status !== 'PLAYING') {
+      return { success: false, events };
+    }
+
+    const target = this.board.getCubeAt(col, row);
+    if (!target || target.hp <= 0) {
+      return { success: false, events };
+    }
+
+    this.applyBoosterDamage(target.id, 10, events);
+    this.finalizeBoosterAction(events);
+    return { success: true, events };
+  }
+
+  /**
+   * Wand Booster: blasts all currently exposed cubes along the bottom front line (1 damage each).
+   */
+  public useWandBooster(): { success: boolean; events: GameEvent[] } {
+    const events: GameEvent[] = [];
+    if (this.status !== 'PLAYING') {
+      return { success: false, events };
+    }
+
+    const exposed = this.board.getExposedCubes();
+    if (exposed.length === 0) {
+      return { success: false, events };
+    }
+
+    for (const target of exposed) {
+      if (this.board.getCube(target.id)) {
+        this.applyBoosterDamage(target.id, 2, events);
+      }
+    }
+
+    this.finalizeBoosterAction(events);
+    return { success: true, events };
+  }
+
+  private applyBoosterDamage(cubeId: string, damage: number, events: GameEvent[]): void {
+    const cube = this.board.getCube(cubeId);
+    if (!cube || cube.hp <= 0) return;
+
+    const res = this.board.damageCube(cubeId, damage);
+    events.push({
+      type: 'CUBE_DAMAGED',
+      tick: this.totalTicks,
+      cubeId: res.cube.id,
+      col: res.cube.col,
+      row: res.cube.row,
+      damage,
+      remainingHp: res.remainingHp,
+      color: res.cube.color,
+    });
+
+    if (res.destroyed) {
+      events.push({
+        type: 'CUBE_DESTROYED',
+        tick: this.totalTicks,
+        cubeId: res.cube.id,
+        col: res.cube.col,
+        row: res.cube.row,
+        color: res.cube.color,
+        droppedKey: res.droppedKey,
+      });
+
+      for (const rep of res.replenishedCubes) {
+        events.push({
+          type: 'CUBE_REPLENISHED',
+          tick: this.totalTicks,
+          cubeId: rep.id,
+          col: rep.col,
+          row: rep.row,
+          color: rep.color,
+        });
+      }
+
+      if (res.droppedKey) {
+        const remainingKeys = this.board
+          .getAllCubes()
+          .filter((c) => c.hp > 0 && Boolean(c.hasKey)).length;
+
+        const unlockedCols = this.queue.addKey(remainingKeys);
+        for (const colIdx of unlockedCols) {
+          events.push({
+            type: 'COLUMN_UNLOCKED',
+            tick: this.totalTicks,
+            colIndex: colIdx,
+          });
+        }
+      }
+    }
+  }
+
+  private finalizeBoosterAction(events: GameEvent[]): void {
+    // Board disc auto-merge disabled; 3-shooter tray merge remains active.
+    if (this.board.isCleared() && this.bulletSystem.getActiveBullets().length === 0) {
+      this.status = 'WON';
+      this.magnetActiveUntilTick = null;
+      events.push({
+        type: 'LEVEL_WON',
+        tick: this.totalTicks,
+        totalTicks: this.totalTicks,
+      });
+    }
   }
 
   private validateLevelData(level: LevelData): void {
@@ -345,7 +588,11 @@ export class GameController {
     }
 
     if (totalKeysRequired > 0) {
-      const keysOnBoard = level.board.cubes.filter((c) => Boolean(c.hasKey)).length;
+      const visibleKeys = level.board.cubes.filter((c) => Boolean(c.hasKey)).length;
+      const reserveKeys = (level.board.topQueue ?? [])
+        .flat()
+        .filter((c) => Boolean(c.hasKey)).length;
+      const keysOnBoard = visibleKeys + reserveKeys;
       if (keysOnBoard < totalKeysRequired) {
         throw new Error(
           `Level configuration error: locked queue requires ${totalKeysRequired} key(s), but board only contains ${keysOnBoard} key(s).`

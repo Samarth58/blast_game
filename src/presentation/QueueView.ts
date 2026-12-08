@@ -2,12 +2,27 @@ import { Container, Graphics, Text, TextStyle, BitmapText } from 'pixi.js';
 import { QueueColumnDef, ShooterDef } from '../core/types';
 import { GraphicAssets } from './GraphicAssets';
 import { PRESENTATION_LAYOUT } from './theme';
+import { AnimationManager } from './AnimationManager';
 
 export interface QueueViewOptions {
   columnCount: number;
   stackDepth?: number;
   colGap?: number;
   rowGap?: number;
+  hideAmmoInQueue?: boolean;
+}
+
+interface QueueMotionState {
+  startY: number;
+  targetY: number;
+  startScale: number;
+  targetScale: number;
+  startAlpha: number;
+  targetAlpha: number;
+  delay: number;
+  elapsed: number;
+  duration: number;
+  isAnimating: boolean;
 }
 
 /**
@@ -30,47 +45,66 @@ export class QueueView extends Container {
   private columnsContainer: Container;
   private padlockSprites = new Map<number, Container>();
   private shooterSprites = new Map<string, Container>();
+  private motionStates = new Map<string, QueueMotionState>();
+  private activeIdsScratch = new Set<string>();
+  private initialized = false;
+  private fastMode = false;
+  private eyeEntries: Array<{
+    eyesContainer: Container;
+    leftPupil: Graphics;
+    rightPupil: Graphics;
+    phase: number;
+  }> = [];
+  private hideAmmoInQueue: boolean;
+  private highlightShooterId: string | null = null;
+  private animElapsed = 0;
+
+  public setFastMode(enabled: boolean): void {
+    this.fastMode = enabled;
+  }
 
   constructor(options: QueueViewOptions) {
     super();
     this.columnCount = options.columnCount;
     this.stackDepth = options.stackDepth ?? 4;
     this.colGap = options.colGap ?? 12;
-    this.rowGap = options.rowGap ?? 10;
+    this.rowGap = options.rowGap ?? 8;
+    this.hideAmmoInQueue = options.hideAmmoInQueue ?? false;
 
     const bounds = PRESENTATION_LAYOUT.queueBounds;
 
     // Dynamic column width calculation
     const availableW = bounds.width - 24;
     this.colWidth = Math.floor((availableW - this.colGap * (this.columnCount - 1)) / this.columnCount);
-    this.blockHeight = 58;
+    this.blockHeight = 52;
 
     const totalGridW = this.columnCount * this.colWidth + (this.columnCount - 1) * this.colGap;
     this.startX = bounds.x + Math.floor((bounds.width - totalGridW) / 2);
-    this.startY = bounds.y + 20;
+    this.startY = bounds.y + 8;
 
-    // Tactile Conveyor Dock (Zone 3)
+    // Cardless Queue Layout on Sky-Blue Canvas (Original VOODOO Style)
     this.backgroundGfx = new Graphics();
-    // 1. Soft realistic drop shadow
-    this.backgroundGfx.roundRect(bounds.x, bounds.y + 2, bounds.width, bounds.height, 16);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.softShadow, alpha: PRESENTATION_LAYOUT.softShadowAlpha });
-
-    // 2. Main panel plate (soft ivory)
-    this.backgroundGfx.roundRect(bounds.x, bounds.y, bounds.width, bounds.height, 16);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardBackground });
-    this.backgroundGfx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.cardBorder });
-
-    // 3. Top rim highlight
-    this.backgroundGfx.roundRect(bounds.x + 8, bounds.y + 1, bounds.width - 16, 2, 1);
-    this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.cardHighlight, alpha: 0.9 });
-
-    // 4. Recessed column guide tracks (soft sunken grey)
-    const trackH = this.stackDepth * this.blockHeight + (this.stackDepth - 1) * this.rowGap + 8;
-    for (let c = 0; c < this.columnCount; c++) {
-      const trackX = this.startX + c * (this.colWidth + this.colGap);
-      this.backgroundGfx.roundRect(trackX - 4, this.startY - 4, this.colWidth + 8, trackH, 10);
-      this.backgroundGfx.fill({ color: PRESENTATION_LAYOUT.queueTrackBg });
-      this.backgroundGfx.stroke({ width: 1, color: PRESENTATION_LAYOUT.queueTrackBorder });
+    // Subtle translucent lavender/purple pill strip behind the front-most active row
+    if (this.columnCount > 0) {
+      const stripPadX = 14;
+      const stripPadY = 7;
+      const shooterSize = Math.min(this.colWidth, this.blockHeight);
+      const firstX = this.startX + Math.floor((this.colWidth - shooterSize) / 2) - stripPadX;
+      const lastX =
+        this.startX +
+        (this.columnCount - 1) * (this.colWidth + this.colGap) +
+        Math.floor((this.colWidth - shooterSize) / 2) +
+        shooterSize +
+        stripPadX;
+      this.backgroundGfx.roundRect(
+        firstX,
+        this.startY - stripPadY,
+        lastX - firstX,
+        this.blockHeight + stripPadY * 2,
+        18
+      );
+      this.backgroundGfx.fill({ color: 0x7c3fe8, alpha: 0.24 });
+      this.backgroundGfx.stroke({ width: 1.5, color: 0xffffff, alpha: 0.28 });
     }
 
     this.addChild(this.backgroundGfx);
@@ -81,9 +115,10 @@ export class QueueView extends Container {
 
   /**
    * Synchronizes visual queue with a read-only snapshot of columns.
+   * Animates queue shifts (165ms ease-out with non-uniform stagger) without blocking input.
    */
   public update(columns: ReadonlyArray<Readonly<QueueColumnDef>>): void {
-    const activeShooterIds = new Set<string>();
+    this.activeIdsScratch.clear();
 
     for (let c = 0; c < columns.length; c++) {
       const col = columns[c];
@@ -93,26 +128,143 @@ export class QueueView extends Container {
       for (let r = 0; r < col.shooters.length; r++) {
         const shooter = col.shooters[r];
         const isHead = r === 0 && !col.isLocked;
-        activeShooterIds.add(shooter.id);
+        const isBackground = r > 0 || Boolean(col.isLocked);
+        this.activeIdsScratch.add(shooter.id);
 
         const blockY = this.startY + r * (this.blockHeight + this.rowGap);
-        let sprite = this.shooterSprites.get(shooter.id);
+        const depthScale = r === 0 ? 1.0 : r === 1 ? 0.94 : 0.88;
+        const targetAlpha = isHead ? 1.0 : col.isLocked ? 0.65 : r === 1 ? 0.86 : 0.72;
 
-        if (!sprite) {
-          sprite = this.createQueueShooterSprite(shooter, isHead);
+        let sprite = this.shooterSprites.get(shooter.id);
+        let prevY = sprite ? sprite.y : blockY;
+        let prevScale = depthScale;
+        let prevAlpha = targetAlpha;
+        const existingMotion = this.motionStates.get(shooter.id);
+        if (existingMotion && sprite) {
+          const innerPrev = sprite.getChildByLabel('shooterVisual') as Container | null;
+          prevScale = innerPrev ? innerPrev.scale.x : existingMotion.targetScale;
+          prevAlpha = sprite.alpha;
+        }
+
+        const isMystery = Boolean(shooter.isMystery);
+        const prevMystery = (sprite as any)?._isMystery;
+        const prevBg = (sprite as any)?._isBackground;
+        const prevHideAmmo = (sprite as any)?._hideAmmo;
+        const wasNew = !sprite;
+
+        if (
+          !sprite ||
+          prevMystery !== isMystery ||
+          prevBg !== isBackground ||
+          prevHideAmmo !== this.hideAmmoInQueue
+        ) {
+          if (sprite) {
+            this.columnsContainer.removeChild(sprite);
+            sprite.destroy({ children: true });
+          }
+          sprite = this.createQueueShooterSprite(shooter, isHead, isBackground);
+          (sprite as any)._isMystery = isMystery;
+          (sprite as any)._isBackground = isBackground;
+          (sprite as any)._hideAmmo = this.hideAmmoInQueue;
           this.shooterSprites.set(shooter.id, sprite);
           this.columnsContainer.addChild(sprite);
-        } else if (!shooter.isMystery) {
-          const badge = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+        } else if (!isMystery && !this.hideAmmoInQueue) {
+          const badge = sprite.getChildByLabel('ammoBadge', true) as BitmapText | null;
           if (badge && badge.text !== `${shooter.ammo}`) {
             badge.text = `${shooter.ammo}`;
           }
         }
 
         sprite.x = colX;
-        sprite.y = blockY;
-        // Non-head shooters have slight opacity damping to guide focus to head
-        sprite.alpha = isHead ? 1.0 : (col.isLocked ? 0.65 : 0.82);
+
+        if (!this.initialized) {
+          sprite.y = blockY;
+          sprite.alpha = targetAlpha;
+          const inner = sprite.getChildByLabel('shooterVisual') as Container | null;
+          if (inner) inner.scale.set(depthScale);
+          const badgeScaleTarget = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+          if (badgeScaleTarget) badgeScaleTarget.scale.set(depthScale);
+          this.motionStates.set(shooter.id, {
+            startY: blockY,
+            targetY: blockY,
+            startScale: depthScale,
+            targetScale: depthScale,
+            startAlpha: targetAlpha,
+            targetAlpha,
+            delay: 0,
+            elapsed: 0,
+            duration: 0.165,
+            isAnimating: false,
+          });
+        } else if (wasNew) {
+          // Incoming shooter at back of queue: subtle rise + fade in
+          const enterStartY = blockY + (this.fastMode ? 0 : 20);
+          const enterStartScale = this.fastMode ? depthScale : depthScale * 0.94;
+          const enterStartAlpha = this.fastMode ? targetAlpha : 0;
+          sprite.y = enterStartY;
+          sprite.alpha = enterStartAlpha;
+          const inner = sprite.getChildByLabel('shooterVisual') as Container | null;
+          if (inner) inner.scale.set(enterStartScale);
+          const badgeScaleTarget = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+          if (badgeScaleTarget) badgeScaleTarget.scale.set(enterStartScale);
+
+          this.motionStates.set(shooter.id, {
+            startY: enterStartY,
+            targetY: blockY,
+            startScale: enterStartScale,
+            targetScale: depthScale,
+            startAlpha: enterStartAlpha,
+            targetAlpha,
+            delay: this.fastMode ? 0 : Math.min(0.06, r * 0.025),
+            elapsed: 0,
+            duration: this.fastMode ? 0.07 : 0.17,
+            isAnimating: !this.fastMode,
+          });
+        } else if (!existingMotion || Math.abs(existingMotion.targetY - blockY) > 0.5) {
+          // Queue shift upward when front shooter is dispatched
+          // Non-uniform stagger: 0ms (row 0), 35ms (row 1), 55ms (row 2+) -> shrinking gaps
+          const stagger = this.fastMode ? 0 : r === 0 ? 0 : r === 1 ? 0.035 : 0.055;
+          sprite.y = prevY;
+          sprite.alpha = prevAlpha;
+          const inner = sprite.getChildByLabel('shooterVisual') as Container | null;
+          if (inner) inner.scale.set(prevScale);
+          const badgeScaleTarget = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+          if (badgeScaleTarget) badgeScaleTarget.scale.set(prevScale);
+
+          this.motionStates.set(shooter.id, {
+            startY: prevY,
+            targetY: blockY,
+            startScale: prevScale,
+            targetScale: depthScale,
+            startAlpha: prevAlpha,
+            targetAlpha,
+            delay: stagger,
+            elapsed: 0,
+            duration: this.fastMode ? 0.07 : 0.175,
+            isAnimating: true,
+          });
+        }
+
+        // Highlight glow visibility for Level 1 onboarding
+        const glow = sprite.getChildByLabel('highlightGlow', true) as Graphics | null;
+        if (glow) {
+          glow.visible = this.highlightShooterId === shooter.id;
+        }
+
+        // Pointer interactions for accessible front shooters (never blocked by shift animation)
+        if (isHead) {
+          sprite.eventMode = 'static';
+          sprite.cursor = 'pointer';
+          sprite.removeAllListeners();
+          const colIndex = c;
+          sprite.on('pointerdown', () => {
+            this.emit('dispatch', colIndex);
+          });
+        } else {
+          sprite.eventMode = 'none';
+          sprite.cursor = 'default';
+          sprite.removeAllListeners();
+        }
       }
 
       // Padlock overlay for locked columns
@@ -132,28 +284,133 @@ export class QueueView extends Container {
       }
     }
 
+    this.initialized = true;
+
     // Clean up dispatched shooters
     for (const [id, sprite] of this.shooterSprites.entries()) {
-      if (!activeShooterIds.has(id)) {
+      if (!this.activeIdsScratch.has(id)) {
         this.columnsContainer.removeChild(sprite);
         sprite.destroy({ children: true });
         this.shooterSprites.delete(id);
+        this.motionStates.delete(id);
+      }
+    }
+    this.eyeEntries = this.eyeEntries.filter((e) => !e.eyesContainer.destroyed);
+  }
+
+  public setHighlightShooter(shooterId: string | null): void {
+    this.highlightShooterId = shooterId;
+    for (const [id, sprite] of this.shooterSprites.entries()) {
+      const glow = sprite.getChildByLabel('highlightGlow', true) as Graphics | null;
+      if (glow) {
+        glow.visible = id === shooterId;
       }
     }
   }
 
-  private createQueueShooterSprite(shooter: Readonly<ShooterDef>, isHead: boolean): Container {
-    const container = new Container();
+  public setHideAmmoInQueue(hide: boolean): void {
+    this.hideAmmoInQueue = hide;
+  }
 
-    // Shared GraphicsContext for shooter block
+  public updateAnimations(deltaSeconds: number): void {
+    this.animElapsed += deltaSeconds;
+
+    // 1. Smooth queue shift & entrance animations
+    for (const [id, motion] of this.motionStates.entries()) {
+      if (!motion.isAnimating) continue;
+      const sprite = this.shooterSprites.get(id);
+      if (!sprite) {
+        motion.isAnimating = false;
+        continue;
+      }
+
+      if (motion.delay > 0) {
+        motion.delay = Math.max(0, motion.delay - deltaSeconds);
+        continue;
+      }
+
+      motion.elapsed += deltaSeconds;
+      const rawP = Math.min(1, motion.elapsed / motion.duration);
+      const p = AnimationManager.easeOut(rawP);
+
+      sprite.y = motion.startY + (motion.targetY - motion.startY) * p;
+      sprite.alpha = motion.startAlpha + (motion.targetAlpha - motion.startAlpha) * p;
+
+      const curScale = motion.startScale + (motion.targetScale - motion.startScale) * p;
+      const inner = sprite.getChildByLabel('shooterVisual') as Container | null;
+      if (inner) inner.scale.set(curScale);
+      const badge = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+      if (badge) badge.scale.set(curScale);
+
+      if (rawP >= 1) {
+        motion.isAnimating = false;
+        sprite.y = motion.targetY;
+        sprite.alpha = motion.targetAlpha;
+      }
+    }
+
+    // 2. Idle eyes (skipped in fastMode / reduced-motion)
+    if (!this.fastMode) {
+      for (const entry of this.eyeEntries) {
+        if (entry.eyesContainer.destroyed) continue;
+        // Periodic natural blink every ~3.2 seconds
+        const cycle = (this.animElapsed + entry.phase) % 3.2;
+        const isBlinking = cycle > 3.06;
+        entry.eyesContainer.scale.y = isBlinking ? 0.15 : 1.0;
+
+        // Gentle pupil glance left/right
+        const lookX = Math.sin((this.animElapsed + entry.phase) * 1.4) * 1.4;
+        entry.leftPupil.x = lookX;
+        entry.rightPupil.x = lookX;
+      }
+    }
+
+    if (this.highlightShooterId) {
+      const sprite = this.shooterSprites.get(this.highlightShooterId);
+      const glow = sprite?.getChildByLabel('highlightGlow', true) as Graphics | null;
+      if (glow) {
+        glow.alpha = this.fastMode ? 0.85 : 0.55 + Math.sin(this.animElapsed * 5.0) * 0.35;
+      }
+    }
+  }
+
+  private createQueueShooterSprite(
+    shooter: Readonly<ShooterDef>,
+    isHead: boolean,
+    isBackground: boolean
+  ): Container {
+    const container = new Container();
+    const inner = new Container();
+    inner.label = 'shooterVisual';
+    inner.pivot.set(this.colWidth / 2, this.blockHeight / 2);
+    inner.position.set(this.colWidth / 2, this.blockHeight / 2);
+    container.addChild(inner);
+
+    const shooterSize = Math.min(this.colWidth, this.blockHeight);
+    const offsetX = Math.floor((this.colWidth - shooterSize) / 2);
+    const offsetY = Math.floor((this.blockHeight - shooterSize) / 2);
+
+    // Optional golden highlight glow ring (used for Level 1 onboarding)
+    const glow = new Graphics();
+    glow.label = 'highlightGlow';
+    glow.circle(this.colWidth / 2, this.blockHeight / 2 - 1, shooterSize * 0.56);
+    glow.fill({ color: 0xfef08a, alpha: 0.35 });
+    glow.stroke({ width: 3.5, color: 0xfacc15 });
+    glow.visible = this.highlightShooterId === shooter.id;
+    inner.addChild(glow);
+
+    // Shared circular GraphicsContext for shooter unit (1:1 aspect ratio, centered in column)
     const ctx = GraphicAssets.getShooterContext(
       shooter.color,
-      this.colWidth,
-      this.blockHeight,
-      Boolean(shooter.isMystery)
+      shooterSize,
+      shooterSize,
+      Boolean(shooter.isMystery),
+      isBackground
     );
     const gfx = new Graphics(ctx);
-    container.addChild(gfx);
+    gfx.x = offsetX;
+    gfx.y = offsetY;
+    inner.addChild(gfx);
 
     if (shooter.isMystery) {
       // Golden embossed question mark for mystery blocks
@@ -169,32 +426,60 @@ export class QueueView extends Container {
       qText.y = this.blockHeight / 2;
       container.addChild(qText);
     } else {
-      // High-contrast ammo badge pill background
-      const pillW = 32;
-      const pillH = 22;
-      const pillX = this.colWidth * 0.68;
-      const pillY = this.blockHeight * 0.54;
+      // Animated expressive eyes for waiting shooters in queue
+      const eyesContainer = new Container();
+      eyesContainer.label = 'shooterEyes';
+      eyesContainer.x = this.colWidth / 2;
+      eyesContainer.y = this.hideAmmoInQueue
+        ? this.blockHeight / 2 - 2
+        : this.blockHeight / 2 - 12;
 
-      const pillBg = new Graphics();
-      pillBg.roundRect(pillX - pillW / 2, pillY - pillH / 2, pillW, pillH, 5);
-      pillBg.fill({ color: 0x0f172a, alpha: 0.88 });
-      pillBg.stroke({ width: 1, color: 0x475569, alpha: 0.8 });
-      container.addChild(pillBg);
+      const eyeSpacing = shooterSize * 0.17;
+      const eyeR = this.hideAmmoInQueue ? shooterSize * 0.1 : shooterSize * 0.08;
+      const pupilR = eyeR * 0.55;
 
-      // Ammo Badge (frequently changing counter rendered with BitmapText)
-      GraphicAssets.ensureBitmapFont();
-      const ammoText = new BitmapText({
-        text: `${shooter.ammo}`,
-        style: {
-          fontFamily: GraphicAssets.COUNTER_FONT_NAME,
-          fontSize: isHead ? 16 : 14,
-        },
+      const sclera = new Graphics();
+      sclera.circle(-eyeSpacing, 0, eyeR);
+      sclera.circle(eyeSpacing, 0, eyeR);
+      sclera.fill({ color: 0xffffff });
+      sclera.stroke({ width: 1, color: isBackground ? 0x64748b : 0x1e293b, alpha: isBackground ? 0.65 : 1 });
+      eyesContainer.addChild(sclera);
+
+      const leftPupil = new Graphics();
+      leftPupil.circle(-eyeSpacing, -0.5, pupilR);
+      leftPupil.fill({ color: 0x0f172a });
+      eyesContainer.addChild(leftPupil);
+
+      const rightPupil = new Graphics();
+      rightPupil.circle(eyeSpacing, -0.5, pupilR);
+      rightPupil.fill({ color: 0x0f172a });
+      eyesContainer.addChild(rightPupil);
+
+      inner.addChild(eyesContainer);
+      this.eyeEntries.push({
+        eyesContainer,
+        leftPupil,
+        rightPupil,
+        phase: (this.eyeEntries.length * 0.73) % 3.2,
       });
-      ammoText.label = 'ammoBadge';
-      ammoText.anchor.set(0.5);
-      ammoText.x = pillX;
-      ammoText.y = pillY;
-      container.addChild(ammoText);
+
+      if (!this.hideAmmoInQueue) {
+        // Centered bold outlined ammo counter
+        GraphicAssets.ensureBitmapFont();
+        const ammoText = new BitmapText({
+          text: `${shooter.ammo}`,
+          style: {
+            fontFamily: GraphicAssets.COUNTER_FONT_NAME,
+            fontSize: isHead ? 18 : 15,
+          },
+        });
+        ammoText.label = 'ammoBadge';
+        ammoText.anchor.set(0.5);
+        ammoText.x = this.colWidth / 2;
+        ammoText.y = this.blockHeight / 2 + 7;
+        ammoText.alpha = isBackground ? 0.78 : 1.0;
+        container.addChild(ammoText);
+      }
     }
 
     return container;

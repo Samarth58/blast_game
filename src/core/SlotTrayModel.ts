@@ -108,6 +108,44 @@ export class SlotTrayModel {
     return prevShooter;
   }
 
+  public mergeThreeSameColorShooters(): {
+    color: string;
+    mergedSlotIndex: number;
+    clearedSlotIndices: number[];
+    totalAmmo: number;
+  } | null {
+    const byColor = new Map<string, number[]>();
+    for (const slot of this.slots) {
+      if (!slot.shooter || slot.shooter.ammo <= 0) continue;
+      const list = byColor.get(slot.shooter.color) ?? [];
+      list.push(slot.slotIndex);
+      byColor.set(slot.shooter.color, list);
+    }
+
+    for (const [color, indices] of byColor.entries()) {
+      if (indices.length >= 3) {
+        const [keepIdx, idx2, idx3] = indices;
+        const s1 = this.slots[keepIdx].shooter!;
+        const s2 = this.slots[idx2].shooter!;
+        const s3 = this.slots[idx3].shooter!;
+        const totalAmmo = s1.ammo + s2.ammo + s3.ammo;
+        const totalMaxAmmo = s1.maxAmmo + s2.maxAmmo + s3.maxAmmo;
+        s1.ammo = totalAmmo;
+        s1.maxAmmo = totalMaxAmmo;
+        this.freeSlot(idx2);
+        this.freeSlot(idx3);
+        return {
+          color,
+          mergedSlotIndex: keepIdx,
+          clearedSlotIndices: [idx2, idx3],
+          totalAmmo,
+        };
+      }
+    }
+
+    return null;
+  }
+
   public setCooldown(slotIndex: SlotIndex, ticks: number): void {
     this.validateSlotIndex(slotIndex);
     this.slots[slotIndex].ticksUntilNextShot = Math.max(0, ticks);

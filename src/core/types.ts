@@ -13,6 +13,8 @@ export interface CubeDef {
   maxHp: number;
   col: number;
   row: number;
+  width?: number;
+  height?: number;
   layer?: number;
   isObstacle?: boolean;
   hasKey?: boolean;
@@ -37,10 +39,14 @@ export interface QueueColumnDef {
 export interface LevelData {
   id: number;
   name: string;
+  slotCapacity?: number;
+  enableColorMerge?: boolean;
   board: {
     columns: number;
     rows: number;
     cubes: CubeDef[];
+    /** Per-column incoming reserve cubes above row 0 (index 0 enters first when a column drops). */
+    topQueue?: CubeDef[][];
   };
   queue: {
     columnCount: number;
@@ -140,6 +146,7 @@ export interface ShooterDepletedEvent {
   tick: number;
   slotIndex: SlotIndex;
   shooterId: ShooterId;
+  color?: ColorId;
 }
 
 export interface SlotFreedEvent {
@@ -170,6 +177,50 @@ export interface TargetRetargetedEvent {
   newTargetId: CubeId;
 }
 
+export interface CubeReplenishedEvent {
+  type: 'CUBE_REPLENISHED';
+  tick: number;
+  cubeId: CubeId;
+  col: number;
+  row: number;
+  color: ColorId;
+}
+
+export interface CubesMergedEvent {
+  type: 'CUBES_MERGED';
+  tick: number;
+  mergedIds: CubeId[];
+  replacementCube: CubeDef;
+  color: ColorId;
+}
+
+export interface MagnetActivatedEvent {
+  type: 'MAGNET_ACTIVATED';
+  tick: number;
+  durationMs: number;
+  radius: number;
+  centerCol: number;
+  centerRow: number;
+}
+
+export interface DiscsAttractedEvent {
+  type: 'DISCS_ATTRACTED';
+  tick: number;
+  movements: Array<{
+    cubeId: CubeId;
+    fromCol: number;
+    fromRow: number;
+    toCol: number;
+    toRow: number;
+    color: ColorId;
+  }>;
+}
+
+export interface MagnetExpiredEvent {
+  type: 'MAGNET_EXPIRED';
+  tick: number;
+}
+
 export interface LevelWonEvent {
   type: 'LEVEL_WON';
   tick: number;
@@ -183,8 +234,18 @@ export interface LevelLostEvent {
   totalTicks: number;
 }
 
+export interface ShootersMergedEvent {
+  type: 'SHOOTERS_MERGED';
+  tick: number;
+  color: ColorId;
+  mergedSlotIndex: SlotIndex;
+  clearedSlotIndices: SlotIndex[];
+  totalAmmo: number;
+}
+
 export type GameEvent =
   | ShooterDispatchedEvent
+  | ShootersMergedEvent
   | BulletFiredEvent
   | BulletHitEvent
   | CubeDamagedEvent
@@ -195,5 +256,10 @@ export type GameEvent =
   | ColumnUnlockedEvent
   | MysteryRevealedEvent
   | TargetRetargetedEvent
+  | CubeReplenishedEvent
+  | CubesMergedEvent
+  | MagnetActivatedEvent
+  | DiscsAttractedEvent
+  | MagnetExpiredEvent
   | LevelWonEvent
   | LevelLostEvent;

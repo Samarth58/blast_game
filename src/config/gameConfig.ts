@@ -37,14 +37,14 @@ export interface GameEngineConfig {
 
 export const DEFAULT_GAME_CONFIG: Readonly<GameEngineConfig> = Object.freeze({
   targetingMode: 'board-wide',
-  boardGravity: false,
+  boardGravity: true,
   targetSelection: 'lowest-y',
   jamRule: 'all-slots-blocked',
   ammoExhaustionLoss: true,
-  fireRatePerSec: 5,
+  fireRatePerSec: 10,
   inFlightRetarget: true,
   contentionPolicy: 'independent',
-  bulletSpeedTilesPerSec: 12,
+  bulletSpeedTilesPerSec: 26,
   slotCapacity: 5,
   lockedColumnUnlock: 'all-keys-cleared',
   mysteryReveal: 'on-predecessor-dispatch',

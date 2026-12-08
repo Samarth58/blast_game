@@ -1,4 +1,4 @@
-import { LevelData } from '../core/types';
+import { LevelData } from '../../src/core/types';
 
 /**
  * Scripted level fixture used across headless tests and browser verification.

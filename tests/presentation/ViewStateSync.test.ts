@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GameController } from '../../src/core/GameController';
-import { SCRIPTED_LEVEL } from '../../src/fixtures/scriptedLevel';
+import { SCRIPTED_LEVEL } from '../fixtures/scriptedLevel';
 import { GameScene } from '../../src/presentation/GameScene';
 import { BoardView } from '../../src/presentation/BoardView';
 import { SlotTrayView } from '../../src/presentation/SlotTrayView';

@@ -1,0 +1,1799 @@
+{
+    "id": 22,
+    "name": "New Level",
+    "stage": 1,
+    "objective": "Clear all cubes",
+    "targetScoreTwoStars": 15000,
+    "targetScoreThreeStars": 30000,
+    "slotCapacity": 5,
+    "board": {
+        "columns": 10,
+        "rows": 10,
+        "cubes": [
+            {
+                "id": "lvl22_0_9",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 9,
+                "hasKey": false
+            },
+            {
+                "id": "lvl22_0_8",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 8
+            },
+            {
+                "id": "lvl22_0_7",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 7
+            },
+            {
+                "id": "lvl22_0_6",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 6
+            },
+            {
+                "id": "lvl22_0_4",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 4
+            },
+            {
+                "id": "lvl22_0_3",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 3,
+                "hasKey": true
+            },
+            {
+                "id": "lvl22_0_2",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 2
+            },
+            {
+                "id": "lvl22_0_1",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 1
+            },
+            {
+                "id": "lvl22_0_0",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 0,
+                "isObstacle": true
+            },
+            {
+                "id": "lvl22_1_9",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 9,
+                "hasKey": false
+            },
+            {
+                "id": "lvl22_1_8",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 8
+            },
+            {
+                "id": "lvl22_1_7",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 7
+            },
+            {
+                "id": "lvl22_1_6",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 6
+            },
+            {
+                "id": "lvl22_1_5",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 5
+            },
+            {
+                "id": "lvl22_1_4",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 4
+            },
+            {
+                "id": "lvl22_1_3",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 3
+            },
+            {
+                "id": "lvl22_1_2",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 2
+            },
+            {
+                "id": "lvl22_1_1",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 1
+            },
+            {
+                "id": "lvl22_1_0",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 1,
+                "row": 0
+            },
+            {
+                "id": "lvl22_2_9",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 9
+            },
+            {
+                "id": "lvl22_2_8",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 8
+            },
+            {
+                "id": "lvl22_2_7",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 7
+            },
+            {
+                "id": "lvl22_2_6",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 6
+            },
+            {
+                "id": "lvl22_2_5",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 5
+            },
+            {
+                "id": "lvl22_2_4",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 4
+            },
+            {
+                "id": "lvl22_2_3",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 3
+            },
+            {
+                "id": "lvl22_2_2",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 2
+            },
+            {
+                "id": "lvl22_2_1",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 1
+            },
+            {
+                "id": "lvl22_2_0",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 2,
+                "row": 0
+            },
+            {
+                "id": "lvl22_3_9",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 9
+            },
+            {
+                "id": "lvl22_3_8",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 8
+            },
+            {
+                "id": "lvl22_3_7",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 7
+            },
+            {
+                "id": "lvl22_3_6",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 6
+            },
+            {
+                "id": "lvl22_3_5",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 5
+            },
+            {
+                "id": "lvl22_3_4",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 4
+            },
+            {
+                "id": "lvl22_3_3",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 3
+            },
+            {
+                "id": "lvl22_3_2",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 2
+            },
+            {
+                "id": "lvl22_3_1",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 1
+            },
+            {
+                "id": "lvl22_3_0",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 3,
+                "row": 0
+            },
+            {
+                "id": "lvl22_4_9",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 9
+            },
+            {
+                "id": "lvl22_4_8",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 8
+            },
+            {
+                "id": "lvl22_4_7",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 7
+            },
+            {
+                "id": "lvl22_4_6",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 6
+            },
+            {
+                "id": "lvl22_4_5",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 5,
+                "hasKey": true
+            },
+            {
+                "id": "lvl22_4_4",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 4
+            },
+            {
+                "id": "lvl22_4_3",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 3
+            },
+            {
+                "id": "lvl22_4_2",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 2
+            },
+            {
+                "id": "lvl22_4_1",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 1
+            },
+            {
+                "id": "lvl22_4_0",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 4,
+                "row": 0
+            },
+            {
+                "id": "lvl22_5_9",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 9
+            },
+            {
+                "id": "lvl22_5_8",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 8
+            },
+            {
+                "id": "lvl22_5_7",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 7
+            },
+            {
+                "id": "lvl22_5_6",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 6
+            },
+            {
+                "id": "lvl22_5_5",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 5
+            },
+            {
+                "id": "lvl22_5_4",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 4
+            },
+            {
+                "id": "lvl22_5_3",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 3
+            },
+            {
+                "id": "lvl22_5_2",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 2
+            },
+            {
+                "id": "lvl22_5_1",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 1
+            },
+            {
+                "id": "lvl22_5_0",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 5,
+                "row": 0
+            },
+            {
+                "id": "lvl22_6_9",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 9
+            },
+            {
+                "id": "lvl22_6_8",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 8
+            },
+            {
+                "id": "lvl22_6_7",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 7
+            },
+            {
+                "id": "lvl22_6_6",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 6
+            },
+            {
+                "id": "lvl22_6_5",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 5
+            },
+            {
+                "id": "lvl22_6_4",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 4
+            },
+            {
+                "id": "lvl22_6_3",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 3
+            },
+            {
+                "id": "lvl22_6_2",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 2
+            },
+            {
+                "id": "lvl22_6_1",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 1
+            },
+            {
+                "id": "lvl22_6_0",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 6,
+                "row": 0
+            },
+            {
+                "id": "lvl22_7_9",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 9
+            },
+            {
+                "id": "lvl22_7_8",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 8
+            },
+            {
+                "id": "lvl22_7_7",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 7
+            },
+            {
+                "id": "lvl22_7_6",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 6
+            },
+            {
+                "id": "lvl22_7_5",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 5
+            },
+            {
+                "id": "lvl22_7_4",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 4
+            },
+            {
+                "id": "lvl22_7_3",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 3
+            },
+            {
+                "id": "lvl22_7_2",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 2
+            },
+            {
+                "id": "lvl22_7_1",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 1
+            },
+            {
+                "id": "lvl22_7_0",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 7,
+                "row": 0
+            },
+            {
+                "id": "lvl22_8_9",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 9
+            },
+            {
+                "id": "lvl22_8_8",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 8
+            },
+            {
+                "id": "lvl22_8_7",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 7
+            },
+            {
+                "id": "lvl22_8_6",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 6
+            },
+            {
+                "id": "lvl22_8_5",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 5
+            },
+            {
+                "id": "lvl22_8_4",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 4
+            },
+            {
+                "id": "lvl22_8_3",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 3
+            },
+            {
+                "id": "lvl22_8_2",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 2
+            },
+            {
+                "id": "lvl22_8_1",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 1
+            },
+            {
+                "id": "lvl22_8_0",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 8,
+                "row": 0
+            },
+            {
+                "id": "lvl22_9_9",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 9
+            },
+            {
+                "id": "lvl22_9_8",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 8
+            },
+            {
+                "id": "lvl22_9_7",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 7
+            },
+            {
+                "id": "lvl22_9_6",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 6
+            },
+            {
+                "id": "lvl22_9_5",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 5
+            },
+            {
+                "id": "lvl22_9_4",
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 4
+            },
+            {
+                "id": "lvl22_9_3",
+                "color": "blue",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 3
+            },
+            {
+                "id": "lvl22_9_2",
+                "color": "red",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 2
+            },
+            {
+                "id": "lvl22_9_1",
+                "color": "yellow",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 1
+            },
+            {
+                "id": "lvl22_9_0",
+                "color": "green",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 9,
+                "row": 0
+            },
+            {
+                "color": "purple",
+                "hp": 1,
+                "maxHp": 1,
+                "col": 0,
+                "row": 5,
+                "width": 1,
+                "height": 1,
+                "id": "c_1796642528335_nx3t"
+            }
+        ],
+        "topQueue": [
+            [
+                {
+                    "id": "lvl22_tq_0_0",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_1",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_2",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_3",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_4",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_5",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_6",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_7",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_8",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_0_9",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 0,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_1_0",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_1",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_2",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_3",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_4",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_5",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_6",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_7",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_8",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_1_9",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 1,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_2_0",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_1",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_2",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_3",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_4",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_5",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_6",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_7",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_8",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_2_9",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 2,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_3_0",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_1",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_2",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_3",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_4",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_5",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_6",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_7",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_8",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_3_9",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 3,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_4_0",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_1",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_2",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_3",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_4",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_5",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_6",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_7",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_8",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_4_9",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 4,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_5_0",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_1",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_2",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_3",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_4",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_5",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_6",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_7",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_8",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_5_9",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 5,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_6_0",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_1",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_2",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_3",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_4",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_5",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_6",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_7",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_8",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_6_9",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 6,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_7_0",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_1",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_2",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_3",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_4",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_5",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_6",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_7",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_8",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_7_9",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 7,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_8_0",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_1",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_2",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_3",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_4",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_5",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_6",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_7",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_8",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_8_9",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 8,
+                    "row": 0
+                }
+            ],
+            [
+                {
+                    "id": "lvl22_tq_9_0",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_1",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_2",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_3",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_4",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_5",
+                    "color": "purple",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_6",
+                    "color": "blue",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_7",
+                    "color": "red",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_8",
+                    "color": "yellow",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                },
+                {
+                    "id": "lvl22_tq_9_9",
+                    "color": "green",
+                    "hp": 1,
+                    "maxHp": 1,
+                    "col": 9,
+                    "row": 0
+                }
+            ]
+        ]
+    },
+    "queue": {
+        "columnCount": 4,
+        "stackDepth": 4,
+        "columns": [
+            {
+                "shooters": [
+                    {
+                        "color": "blue",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_0_1796642461551_wv1"
+                    },
+                    {
+                        "color": "yellow",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_0_1796642581900_cug"
+                    },
+                    {
+                        "color": "green",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_0_1796642642682_xkf"
+                    },
+                    {
+                        "color": "yellow",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_0_1796642672183_yne"
+                    },
+                    {
+                        "color": "yellow",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_0_1796642754268_uyh"
+                    },
+                    {
+                        "color": "purple",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_0_1796642863065_14l"
+                    }
+                ]
+            },
+            {
+                "shooters": [
+                    {
+                        "color": "red",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_1_1796642474605_hdj"
+                    },
+                    {
+                        "color": "purple",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_1_1796642597653_c1q",
+                        "isMystery": true
+                    },
+                    {
+                        "color": "blue",
+                        "ammo": 5,
+                        "maxAmmo": 5,
+                        "id": "s_1_1796642650330_bsl"
+                    },
+                    {
+                        "color": "yellow",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_1_1796642687114_fkz"
+                    },
+                    {
+                        "color": "red",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_1_1796642769726_7uy"
+                    },
+                    {
+                        "color": "red",
+                        "ammo": 5,
+                        "maxAmmo": 5,
+                        "id": "s_1_1796642943802_0zh"
+                    }
+                ]
+            },
+            {
+                "shooters": [
+                    {
+                        "color": "purple",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_2_1796642544069_nhf"
+                    },
+                    {
+                        "color": "blue",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_2_1796642616191_bzz"
+                    },
+                    {
+                        "color": "red",
+                        "ammo": 5,
+                        "maxAmmo": 5,
+                        "id": "s_2_1796642657840_q7s"
+                    },
+                    {
+                        "color": "green",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_2_1796642709921_xo3"
+                    },
+                    {
+                        "color": "green",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_2_1796642786243_mjm"
+                    }
+                ]
+            },
+            {
+                "shooters": [
+                    {
+                        "color": "green",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_3_1796642561289_5tx"
+                    },
+                    {
+                        "color": "red",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_3_1796642627921_er0"
+                    },
+                    {
+                        "color": "purple",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_3_1796642664657_im0"
+                    },
+                    {
+                        "color": "blue",
+                        "ammo": 10,
+                        "maxAmmo": 10,
+                        "id": "s_3_1796642723694_b6d"
+                    },
+                    {
+                        "color": "blue",
+                        "ammo": 5,
+                        "maxAmmo": 5,
+                        "id": "s_3_1796642859444_j31"
+                    }
+                ]
+            }
+        ]
+    }
+}

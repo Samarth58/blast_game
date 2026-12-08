@@ -74,6 +74,10 @@ export class QueueModel {
     return this.columns;
   }
 
+  public getColumns(): ReadonlyArray<QueueColumnDef> {
+    return this.columns;
+  }
+
   public isColumnLocked(colIndex: number): boolean {
     this.validateColIndex(colIndex);
     return Boolean(this.columns[colIndex].isLocked);

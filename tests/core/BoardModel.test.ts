@@ -144,4 +144,39 @@ describe('BoardModel', () => {
       /out of board bounds/
     );
   });
+
+  it('handles 2x2 multi-cell obstacles with shared HP, occupancy, exposure, and gravity', () => {
+    const cubes: CubeDef[] = [
+      { id: 'obs_2x2', color: 'blue', hp: 4, maxHp: 4, col: 1, row: 1, width: 2, height: 2, isObstacle: true },
+      { id: 'top_left', color: 'red', hp: 1, maxHp: 1, col: 1, row: 0 },
+      { id: 'top_right', color: 'yellow', hp: 1, maxHp: 1, col: 2, row: 0 },
+      { id: 'blocker', color: 'green', hp: 1, maxHp: 1, col: 1, row: 3 },
+    ];
+    const board = new BoardModel({ columns: 4, rows: 4 }, cubes, true);
+
+    // All 4 cells reference the exact same obstacle instance
+    expect(board.getCubeAt(1, 1)?.id).toBe('obs_2x2');
+    expect(board.getCubeAt(2, 1)?.id).toBe('obs_2x2');
+    expect(board.getCubeAt(1, 2)?.id).toBe('obs_2x2');
+    expect(board.getCubeAt(2, 2)?.id).toBe('obs_2x2');
+
+    // Exposed because col 2 has no blocker below row 2 (deduplicated to 1 entry)
+    const exposed = board.getExposedCubes();
+    expect(exposed.filter((c) => c.id === 'obs_2x2')).toHaveLength(1);
+
+    // Damaging shares HP across all 4 cells
+    const dmg1 = board.damageCube('obs_2x2', 2);
+    expect(dmg1.destroyed).toBe(false);
+    expect(dmg1.remainingHp).toBe(2);
+    expect(board.getCubeAt(2, 2)?.hp).toBe(2);
+
+    // Destroying clears all 4 cells and allows top cubes to drop under gravity
+    const dmg2 = board.damageCube('obs_2x2', 2);
+    expect(dmg2.destroyed).toBe(true);
+    expect(board.getCubeAt(1, 1)).toBeNull();
+    expect(board.getCubeAt(2, 1)).toBeNull();
+    // top_left drops to row 2 (above blocker at row 3), top_right drops to row 3
+    expect(board.getCubeAt(1, 2)?.id).toBe('top_left');
+    expect(board.getCubeAt(2, 3)?.id).toBe('top_right');
+  });
 });

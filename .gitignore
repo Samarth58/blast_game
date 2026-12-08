@@ -3,6 +3,7 @@ node_modules/
 
 # Production build outputs
 dist/
+dist-studio/
 dist-ssr/
 *.local
 
@@ -42,3 +43,6 @@ artifacts/
 .DS_Store
 Thumbs.db
 .agents/
+.codex/
+.hallmark/
+.reverse-engineering/

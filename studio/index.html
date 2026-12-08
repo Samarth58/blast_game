@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="This is Blast! Developer Studio for editing, validating, and playtesting puzzle levels." />
+    <title>This is Blast! Developer Studio</title>
+    <link rel="stylesheet" href="./studio.css" />
+  </head>
+  <body>
+    <div id="studio-app">
+      <header class="topbar">
+        <div class="topbar-title">This is Blast! Developer Studio</div>
+        <div class="topbar-actions">
+          <button id="btn-new">New Level</button>
+          <button id="btn-undo">Undo</button>
+          <button id="btn-redo">Redo</button>
+          <button id="btn-import">Import JSON</button>
+          <button id="btn-export" class="primary">Export JSON</button>
+          <button id="btn-preview" class="primary">Preview / Playtest</button>
+          <button id="btn-preview-restart" style="display: none">Restart</button>
+          <button id="btn-preview-exit" class="danger" style="display: none">Exit Preview</button>
+          <input id="file-import" type="file" accept=".json,application/json" style="display: none" />
+        </div>
+      </header>
+      <aside class="panel left-sidebar" id="left-sidebar"></aside>
+      <main class="center-stage" id="center-stage"></main>
+      <main class="preview-stage" id="preview-stage" style="display: none"></main>
+      <aside class="panel right-sidebar" id="right-sidebar"></aside>
+      <footer class="bottom-panel" id="bottom-panel"></footer>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
