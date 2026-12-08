@@ -30,7 +30,6 @@ async function waitForFonts(): Promise<void> {
  */
 async function bootstrap(): Promise<void> {
   const container = document.getElementById('game-container');
-  const loadingIndicator = document.getElementById('loading-indicator');
   const fallbackMessage = document.getElementById('fallback-message');
 
   if (!container) {
@@ -54,7 +53,6 @@ async function bootstrap(): Promise<void> {
     container.appendChild(app.canvas);
   } catch (error) {
     console.error('Failed to initialize PixiJS v8 renderer:', error);
-    if (loadingIndicator) loadingIndicator.style.display = 'none';
     if (fallbackMessage) fallbackMessage.style.display = 'block';
     return;
   }
@@ -361,13 +359,6 @@ async function bootstrap(): Promise<void> {
   });
 
   app.render();
-
-  if (loadingIndicator) {
-    loadingIndicator.style.opacity = '0';
-    setTimeout(() => {
-      loadingIndicator.remove();
-    }, 250);
-  }
 
   console.log(`This is Blast! initialized with ${app.renderer.name} renderer.`);
 
