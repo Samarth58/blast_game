@@ -519,20 +519,25 @@ export class AnimationManager {
   }
 
   /**
-   * Hammer strike: anticipation lift, accelerating swing, impact flash + shockwave + micro-shake, and recovery.
+   * Hammer strike: giant mallet anticipation lift, accelerating swing, board-wide impact shockwaves, and recovery.
    */
   public startHammerStrike(
     parent: Container,
     tx: number,
     ty: number,
     boardContainer?: Container,
-    onImpact?: () => void
+    onImpact?: () => void,
+    extraImpactPoints: ReadonlyArray<{ x: number; y: number }> = [],
+    shockwaveColor: number = 0xfacc15
   ): void {
     const scale = this.getDurationScale();
     if (scale === 0) {
       onImpact?.();
       return;
     }
+
+    const isBoardWide = extraImpactPoints.length > 0;
+    const baseScale = isBoardWide ? 1.45 : 1.05;
 
     const mallet = new Container();
     const head = new Graphics();
@@ -543,10 +548,10 @@ export class AnimationManager {
     handle.roundRect(-3, -6, 6, 26, 3);
     handle.fill({ color: 0x92400e });
     mallet.addChild(handle, head);
-    mallet.x = tx + 12;
-    mallet.y = ty - 16;
+    mallet.x = tx + 14;
+    mallet.y = ty - 20;
     mallet.rotation = -0.55;
-    mallet.scale.set(1.05);
+    mallet.scale.set(baseScale);
     parent.addChild(mallet);
 
     let impacted = false;
@@ -559,54 +564,74 @@ export class AnimationManager {
           // Anticipation: lift & wind-up
           const ap = AnimationManager.easeOut(p / 0.25);
           mallet.rotation = -0.55 - 0.35 * ap;
-          mallet.y = ty - 16 - 8 * ap;
-          mallet.scale.set(1.05 + 0.17 * ap);
+          mallet.y = ty - 20 - 10 * ap;
+          mallet.scale.set(baseScale + 0.22 * ap);
         } else if (p < 0.55) {
           // Action: fast swing down to target
           const sp = (p - 0.25) / 0.3;
           const eased = sp * sp; // accelerating strike
           mallet.rotation = -0.9 + 1.15 * eased;
-          mallet.y = ty - 24 + 20 * eased;
-          mallet.scale.set(1.22 - 0.3 * eased);
+          mallet.y = ty - 30 + 24 * eased;
+          mallet.scale.set(baseScale + 0.22 - 0.35 * eased);
         } else {
           if (!impacted) {
             impacted = true;
             if (boardContainer) {
-              this.startMicroShake(boardContainer, 4.5);
+              this.startMicroShake(boardContainer, isBoardWide ? 6.5 : 4.5);
             }
             onImpact?.();
 
-            // Golden shockwave ring + impact flash
+            // Primary shockwave ring + impact flash
             const ring = new Graphics();
-            ring.circle(0, 0, 26);
-            ring.stroke({ width: 3, color: 0xfacc15, alpha: 0.92 });
+            ring.circle(0, 0, isBoardWide ? 36 : 26);
+            ring.stroke({ width: isBoardWide ? 3.5 : 3, color: shockwaveColor, alpha: 0.92 });
             ring.x = tx;
             ring.y = ty;
             ring.scale.set(0.45);
             parent.addChild(ring);
 
             const flash = new Graphics();
-            flash.circle(0, 0, 18);
+            flash.circle(0, 0, isBoardWide ? 24 : 18);
             flash.fill({ color: 0xfef08a, alpha: 0.85 });
             flash.x = tx;
             flash.y = ty;
             flash.scale.set(0.5);
             parent.addChild(flash);
 
+            const secondaryRings: Graphics[] = [];
+            for (const pt of extraImpactPoints) {
+              const secRing = new Graphics();
+              secRing.circle(0, 0, 18);
+              secRing.stroke({ width: 2.5, color: shockwaveColor, alpha: 0.85 });
+              secRing.x = pt.x;
+              secRing.y = pt.y;
+              secRing.scale.set(0.4);
+              parent.addChild(secRing);
+              secondaryRings.push(secRing);
+            }
+
             this.addTween(
               0.24 * scale,
               (rp) => {
                 const re = AnimationManager.easeOut(rp);
-                ring.scale.set(0.45 + 1.45 * re);
+                ring.scale.set(0.45 + (isBoardWide ? 2.8 : 1.45) * re);
                 ring.alpha = 0.92 * (1 - re);
                 flash.scale.set(0.5 + 0.9 * re);
                 flash.alpha = 0.85 * (1 - re);
+                for (const secRing of secondaryRings) {
+                  secRing.scale.set(0.4 + 1.3 * re);
+                  secRing.alpha = 0.85 * (1 - re);
+                }
               },
               () => {
                 parent.removeChild(ring);
                 ring.destroy();
                 parent.removeChild(flash);
                 flash.destroy();
+                for (const secRing of secondaryRings) {
+                  parent.removeChild(secRing);
+                  secRing.destroy();
+                }
               },
               ring
             );
@@ -615,8 +640,8 @@ export class AnimationManager {
           // Recovery: slight rebound & fade out
           const rp = AnimationManager.easeOut((p - 0.55) / 0.45);
           mallet.rotation = 0.25 - 0.18 * rp;
-          mallet.y = ty - 4 - 10 * rp;
-          mallet.scale.set(0.92 + 0.08 * rp);
+          mallet.y = ty - 6 - 10 * rp;
+          mallet.scale.set(baseScale - 0.13 + 0.08 * rp);
           mallet.alpha = 1 - rp;
         }
       },
@@ -631,6 +656,69 @@ export class AnimationManager {
   /**
    * Magnet field rings: pulsing magnet core + 3 layered contracting field rings + collection burst.
    */
+  /**
+   * Magnetic energy waves + curved particle trails from selected shooter (fromX, fromY)
+   * to the front of its queue column (toX, toY), with arrival callback.
+   */
+  public startMagnetQueuePull(
+    parent: Container,
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    onArrival?: () => void
+  ): void {
+    const scale = this.getDurationScale();
+    if (scale === 0) {
+      onArrival?.();
+      return;
+    }
+
+    // 1. Magnetic energy waves at source
+    this.startMagnetFieldRings(parent, fromX, fromY);
+
+    // 2. Curved magnetic particle trails
+    const trailColors = [0x38bdf8, 0xc084fc, 0xfacc15, 0x60a5fa];
+    let arrived = false;
+    for (let i = 0; i < 6; i++) {
+      const spark = new Graphics();
+      spark.circle(0, 0, 4.5);
+      spark.fill({ color: trailColors[i % trailColors.length] });
+      spark.x = fromX;
+      spark.y = fromY;
+      parent.addChild(spark);
+
+      const curveOffset = (i % 2 === 0 ? 1 : -1) * (24 + (i % 3) * 12);
+      const midX = (fromX + toX) * 0.5 + curveOffset;
+      const midY = (fromY + toY) * 0.5;
+      const delay = i * 0.025 * scale;
+      const duration = 0.26 * scale + delay;
+
+      this.addTween(
+        duration,
+        (p) => {
+          const elapsed = p * duration;
+          if (elapsed < delay) return;
+          const t = Math.min(1, (elapsed - delay) / (duration - delay));
+          const ease = 1 - Math.pow(1 - t, 3);
+          const inv = 1 - ease;
+          // Quadratic Bezier curve
+          spark.x = inv * inv * fromX + 2 * inv * ease * midX + ease * ease * toX;
+          spark.y = inv * inv * fromY + 2 * inv * ease * midY + ease * ease * toY;
+          spark.alpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+          spark.scale.set(1 - t * 0.4);
+          if (t >= 0.95 && !arrived) {
+            arrived = true;
+            onArrival?.();
+          }
+        },
+        () => {
+          spark.destroy();
+        }
+      );
+    }
+  }
+
   public startMagnetFieldRings(parent: Container, mx: number, my: number, onBurst?: () => void): void {
     const scale = this.getDurationScale();
     if (scale === 0) {

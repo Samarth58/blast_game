@@ -15,7 +15,7 @@ interface SimulationResult {
 /**
  * Deterministic Level Solver using bounded search over accessible queue dispatches.
  */
-function solveLevel(level: LevelConfig): SimulationResult {
+async function solveLevel(level: LevelConfig): Promise<SimulationResult> {
   // We explore dispatch sequences using BFS/heuristic search
   interface SearchNode {
     dispatches: number[];
@@ -32,6 +32,9 @@ function solveLevel(level: LevelConfig): SimulationResult {
     lossReason?: string | undefined;
     canDispatchMore: boolean;
     availableCols: number[];
+    matchedCols: Set<number>;
+    stateKey: string;
+    vacantSlots: number;
   } {
     const controller = new GameController(level);
     const scoreSys = new ScoreSystem();
@@ -83,6 +86,38 @@ function solveLevel(level: LevelConfig): SimulationResult {
 
         // If no active shooters are firing, we MUST make a choice now
         if (!hasActiveMatchingShooter && controller.getBulletSystem().getActiveBullets().length === 0) {
+          const exposedColors = new Set(controller.getBoard().getExposedCubes().map((c) => c.color));
+          const trayColorCounts = new Map<string, number>();
+          for (const slot of controller.getSlotTray().getOccupiedSlots()) {
+            if (slot.shooter) {
+              trayColorCounts.set(slot.shooter.color, (trayColorCounts.get(slot.shooter.color) ?? 0) + 1);
+            }
+          }
+          const matchedCols = new Set<number>();
+          for (const c of availableCols) {
+            const head = controller.getQueue().peekHead(c);
+            if (head && (exposedColors.has(head.color) || (trayColorCounts.get(head.color) ?? 0) >= 2)) {
+              matchedCols.add(c);
+            }
+          }
+          const stateKey = `${controller.getRemainingTargetUnits()}|${controller
+            .getBoard()
+            .getExposedCubes()
+            .map((c) => `${c.id}:${c.hp}`)
+            .join(',')}|${controller
+              .getQueue()
+              .getAllColumns()
+              .map((col) => `${col.isLocked ? 'L' : ''}${col.shooters.length}`)
+              .join(',')}|${controller
+                .getSlotTray()
+                .getOccupiedSlots()
+                .map((s) => `${s.shooter?.color}:${s.shooter?.ammo}`)
+                .sort()
+                .join(',')}`;
+          const vacantSlots = controller
+            .getSlotTray()
+            .getAllSlots()
+            .filter((s) => s.shooter === null).length;
           return {
             status: controller.getStatus(),
             score: scoreSys.getScore(),
@@ -92,6 +127,9 @@ function solveLevel(level: LevelConfig): SimulationResult {
             lossReason: controller.getLossReason() ?? undefined,
             canDispatchMore: availableCols.length > 0,
             availableCols,
+            matchedCols,
+            stateKey,
+            vacantSlots,
           };
         }
       }
@@ -127,11 +165,21 @@ function solveLevel(level: LevelConfig): SimulationResult {
       lossReason: controller.getLossReason() ?? undefined,
       canDispatchMore: false,
       availableCols: [],
+      matchedCols: new Set<number>(),
+      stateKey: '',
+      vacantSlots: 0,
     };
   }
 
-  // Greedy Best-First Search (prioritizes lowest remaining HP)
-  const queue: SearchNode[] = [{ dispatches: [], remainingHp: Infinity }];
+  // Beam search over accessible queue dispatches (avoids greedy local traps on large levels)
+  interface BeamNode {
+    dispatches: number[];
+    remainingHp: number;
+    matchedExposed: number;
+    vacantSlots: number;
+  }
+
+  let beam: BeamNode[] = [{ dispatches: [], remainingHp: Infinity, matchedExposed: 0, vacantSlots: 5 }];
   const visited = new Set<string>();
 
   let bestResult: SimulationResult = {
@@ -142,53 +190,51 @@ function solveLevel(level: LevelConfig): SimulationResult {
     dispatches: [],
   };
 
-  let iterations = 0;
-  const MAX_ITERATIONS = 500;
+  const BEAM_WIDTH = 14;
+  const MAX_DEPTH = 45;
+  const seenStates = new Set<string>();
 
-  while (queue.length > 0 && iterations++ < MAX_ITERATIONS) {
-    queue.sort((a, b) => a.remainingHp - b.remainingHp);
-    const node = queue.shift()!;
-    const sim = simulateSequence(node.dispatches);
+  for (let depth = 0; depth < MAX_DEPTH && beam.length > 0; depth++) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const nextBeam: BeamNode[] = [];
+    for (const node of beam) {
+      const sim = simulateSequence(node.dispatches);
 
-    if (sim.status === 'WON') {
-      return {
-        won: true,
-        finalScore: sim.score,
-        stars: sim.stars,
-        totalTicks: sim.ticks,
-        dispatches: node.dispatches,
-      };
-    }
-
-    if (sim.canDispatchMore) {
-      // Sort candidates by preference: matching currently exposed cubes first
-      const simController = new GameController(level);
-      let dIdx = 0;
-      while (dIdx < node.dispatches.length && simController.getSlotTray().hasVacantSlot()) {
-        simController.dispatchShooter(node.dispatches[dIdx++]);
+      if (sim.status === 'WON') {
+        return {
+          won: true,
+          finalScore: sim.score,
+          stars: sim.stars,
+          totalTicks: sim.ticks,
+          dispatches: node.dispatches,
+        };
       }
-      const exposedColors = new Set(simController.getBoard().getExposedCubes().map((c) => c.color));
 
-      const rankedCols = [...sim.availableCols].sort((a, b) => {
-        const headA = simController.getQueue().peekHead(a);
-        const headB = simController.getQueue().peekHead(b);
-        const matchA = headA && exposedColors.has(headA.color) ? 1 : 0;
-        const matchB = headB && exposedColors.has(headB.color) ? 1 : 0;
-        return matchB - matchA;
-      });
-
-      for (let i = rankedCols.length - 1; i >= 0; i--) {
-        const nextCol = rankedCols[i];
-        const nextSeq = [...node.dispatches, nextCol];
-        const key = nextSeq.join(',');
-        if (!visited.has(key)) {
-          visited.add(key);
-          const head = simController.getQueue().peekHead(nextCol);
-          const matchesExposed = head && exposedColors.has(head.color) ? 0 : 1;
-          queue.push({ dispatches: nextSeq, remainingHp: sim.remainingHp * 2 + matchesExposed });
+      if (sim.canDispatchMore) {
+        if (sim.stateKey && seenStates.has(sim.stateKey)) continue;
+        if (sim.stateKey) seenStates.add(sim.stateKey);
+        for (const nextCol of sim.availableCols) {
+          const nextSeq = [...node.dispatches, nextCol];
+          const key = nextSeq.join(',');
+          if (!visited.has(key)) {
+            visited.add(key);
+            const isMatch = sim.matchedCols.has(nextCol) ? 1 : 0;
+            nextBeam.push({
+              dispatches: nextSeq,
+              remainingHp: sim.remainingHp,
+              matchedExposed: isMatch,
+              vacantSlots: sim.vacantSlots,
+            });
+          }
         }
       }
     }
+    nextBeam.sort(
+      (a, b) =>
+        a.remainingHp - a.matchedExposed * 5 - a.vacantSlots * 12 -
+        (b.remainingHp - b.matchedExposed * 5 - b.vacantSlots * 12)
+    );
+    beam = nextBeam.slice(0, BEAM_WIDTH);
   }
 
   return bestResult;
@@ -196,8 +242,8 @@ function solveLevel(level: LevelConfig): SimulationResult {
 
 describe('Quality-Assurance Audit: 10-Level Solvability & Mechanics', () => {
   for (const level of PLAYABLE_LEVELS) {
-    it(`Level ${level.id} (${level.name}): genuinely reaches WON state with 3-star capability`, () => {
-      const result = solveLevel(level);
+    it(`Level ${level.id} (${level.name}): genuinely reaches WON state with 3-star capability`, async () => {
+      const result = await solveLevel(level);
 
       console.log(
         `[AUDIT Level ${level.id} - ${level.name}]: won=${result.won}, score=${result.finalScore}, stars=${result.stars}, ticks=${result.totalTicks}, dispatches=[${result.dispatches.join(', ')}]`

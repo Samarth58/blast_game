@@ -18,6 +18,9 @@ export interface CubeDef {
   layer?: number;
   isObstacle?: boolean;
   hasKey?: boolean;
+  isChest?: boolean;
+  isLocked?: boolean;
+  entityType?: 'cube' | 'obstacle' | 'chest' | 'locked' | 'key';
 }
 
 export interface ShooterDef {
@@ -194,6 +197,14 @@ export interface CubesMergedEvent {
   color: ColorId;
 }
 
+export interface MagnetQueueMovedEvent {
+  type: 'MAGNET_QUEUE_MOVED';
+  tick: number;
+  colIndex: number;
+  fromRowIndex: number;
+  shooterId: string;
+}
+
 export interface MagnetActivatedEvent {
   type: 'MAGNET_ACTIVATED';
   tick: number;
@@ -214,6 +225,14 @@ export interface DiscsAttractedEvent {
     toRow: number;
     color: ColorId;
   }>;
+}
+
+export interface HammerColorClearedEvent {
+  type: 'HAMMER_COLOR_CLEARED';
+  tick: number;
+  color: ColorId;
+  clearedCount: number;
+  clearedPositions: Array<{ col: number; row: number }>;
 }
 
 export interface MagnetExpiredEvent {
@@ -258,8 +277,10 @@ export type GameEvent =
   | TargetRetargetedEvent
   | CubeReplenishedEvent
   | CubesMergedEvent
+  | MagnetQueueMovedEvent
   | MagnetActivatedEvent
   | DiscsAttractedEvent
   | MagnetExpiredEvent
+  | HammerColorClearedEvent
   | LevelWonEvent
   | LevelLostEvent;

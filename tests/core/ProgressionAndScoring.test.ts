@@ -115,9 +115,9 @@ describe('ScoreSystem (Points, Combos, and Star Calculations)', () => {
 });
 
 describe('Playable Levels Validation (20 Levels)', () => {
-  it('defines exactly 20 playable levels with increasing IDs', () => {
-    expect(PLAYABLE_LEVELS.length).toBe(21);
-    for (let i = 0; i < 20; i++) {
+  it('defines all playable levels with increasing IDs', () => {
+    expect(PLAYABLE_LEVELS.length).toBe(22);
+    for (let i = 0; i < 22; i++) {
       expect(PLAYABLE_LEVELS[i].id).toBe(i + 1);
     }
   });

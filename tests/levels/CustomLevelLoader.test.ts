@@ -6,11 +6,12 @@ import level21Data from '../../public/levels/level_21.json';
 import indexData from '../../public/levels/index.json';
 
 describe('CustomLevelLoader (M3 Studio Integration)', () => {
-  it('keeps built-in Levels 1-20 unchanged and appends Level 21', () => {
-    expect(PLAYABLE_LEVELS).toHaveLength(21);
+  it('keeps built-in Levels 1-20 unchanged and appends Level 21 and 22', () => {
+    expect(PLAYABLE_LEVELS).toHaveLength(22);
     expect(PLAYABLE_LEVELS[0].id).toBe(1);
     expect(PLAYABLE_LEVELS[19].id).toBe(20);
     expect(PLAYABLE_LEVELS[20].id).toBe(21);
+    expect(PLAYABLE_LEVELS[21].id).toBe(22);
   });
 
   it('loads public/levels/level_21.json and plays it in GameController', async () => {

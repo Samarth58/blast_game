@@ -18,7 +18,7 @@ describe('Milestone 8 Production & Release Preparation Audit', () => {
     expect(content).toContain('viewport-fit=cover');
     expect(content).toContain('theme-color');
     expect(content).toContain('safe-area-inset');
-    expect(content).toContain('id="loading-indicator"');
+    expect(content).toContain('id="game-container"');
     expect(content).toContain('id="fallback-message"');
     expect(content).toContain('src="/src/main.ts"');
   });
@@ -85,12 +85,12 @@ describe('Milestone 8 Production & Release Preparation Audit', () => {
     expect(audio.isAudioMuted()).toBe(false);
   });
 
-  it('5. Verifies all 20 playable level configurations have complete valid production schemas', () => {
-    expect(PLAYABLE_LEVELS.length).toBe(21);
+  it('5. Verifies all playable level configurations have complete valid production schemas', () => {
+    expect(PLAYABLE_LEVELS.length).toBe(22);
 
     for (const lvl of PLAYABLE_LEVELS) {
       expect(lvl.id).toBeGreaterThanOrEqual(1);
-      expect(lvl.id).toBeLessThanOrEqual(21);
+      expect(lvl.id).toBeLessThanOrEqual(22);
       expect(lvl.name).toBeTruthy();
       expect(lvl.board.columns).toBeGreaterThanOrEqual(4);
       expect(lvl.board.rows).toBeGreaterThanOrEqual(2);

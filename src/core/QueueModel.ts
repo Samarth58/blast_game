@@ -181,6 +181,39 @@ export class QueueModel {
     return false;
   }
 
+  public isEligibleForMagnet(colIndex: number, rowIndex: number): boolean {
+    if (colIndex < 0 || colIndex >= this.columnCount || !Number.isInteger(colIndex)) return false;
+    const col = this.columns[colIndex];
+    if (!Number.isInteger(rowIndex) || rowIndex < 1 || rowIndex >= col.shooters.length) return false;
+    return true;
+  }
+
+  /**
+   * Moves a shooter at (colIndex, rowIndex) to the front (index 0) of its column,
+   * preserving the relative order of all other shooters in that column.
+   * Allowed on both unlocked and locked columns for Magnet selection without unlocking.
+   */
+  public bringToFront(colIndex: number, rowIndex: number): { shooter: ShooterDef; moved: boolean } {
+    this.validateColIndex(colIndex);
+    const col = this.columns[colIndex];
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= col.shooters.length) {
+      throw new Error(`Invalid shooter rowIndex ${rowIndex} in column ${colIndex}.`);
+    }
+    if (rowIndex === 0) {
+      return { shooter: col.shooters[0], moved: false };
+    }
+
+    const [selected] = col.shooters.splice(rowIndex, 1);
+    if (selected.isMystery) {
+      selected.isMystery = false;
+      if (selected.mysteryRevealedColor) {
+        selected.color = selected.mysteryRevealedColor;
+      }
+    }
+    col.shooters.unshift(selected);
+    return { shooter: selected, moved: true };
+  }
+
   private validateColIndex(colIndex: number): void {
     if (colIndex < 0 || colIndex >= this.columnCount || !Number.isInteger(colIndex)) {
       throw new Error(`Invalid queue colIndex: ${colIndex}. Column count is ${this.columnCount}.`);

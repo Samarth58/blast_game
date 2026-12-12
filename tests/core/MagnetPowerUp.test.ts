@@ -26,7 +26,7 @@ function makeLevel(id: number, cubes: LevelData['board']['cubes']): LevelData {
 }
 
 describe('Magnet Power-Up (Level 11+)', () => {
-  it('activates magnet, attracts 3 same-colored discs within radius, and triggers merge', () => {
+  it('activates magnet and attracts 3 same-colored discs within radius without triggering board-disc merge', () => {
     const level = makeLevel(11, [
       { id: 'r1', color: 'red', hp: 1, maxHp: 1, col: 0, row: 4 },
       { id: 'r2', color: 'red', hp: 1, maxHp: 1, col: 2, row: 4 },
@@ -41,8 +41,8 @@ describe('Magnet Power-Up (Level 11+)', () => {
     expect(controller.isMagnetActive()).toBe(true);
     expect(res.events.some((e) => e.type === 'MAGNET_ACTIVATED')).toBe(true);
     expect(res.events.some((e) => e.type === 'DISCS_ATTRACTED')).toBe(true);
-    expect(res.events.some((e) => e.type === 'CUBES_MERGED')).toBe(true);
-    expect(controller.getBoard().getRemainingCubeCount()).toBe(1);
+    expect(res.events.some((e) => e.type === 'CUBES_MERGED')).toBe(false);
+    expect(controller.getBoard().getRemainingCubeCount()).toBe(3);
   });
 
   it('keeps different-colored discs separate and never merges them', () => {
@@ -77,7 +77,7 @@ describe('Magnet Power-Up (Level 11+)', () => {
     expect(controller.getBoard().getRemainingCubeCount()).toBe(2);
   });
 
-  it('handles groups larger than 3 without losing or duplicating discs', () => {
+  it('handles groups larger than 3 without losing, duplicating, or auto-merging discs', () => {
     const level = makeLevel(11, [
       { id: 'r1', color: 'red', hp: 1, maxHp: 1, col: 0, row: 4 },
       { id: 'r2', color: 'red', hp: 1, maxHp: 1, col: 1, row: 4 },
@@ -90,9 +90,9 @@ describe('Magnet Power-Up (Level 11+)', () => {
 
     const res = controller.useMagnetBooster();
     expect(res.success).toBe(true);
-    expect(res.events.some((e) => e.type === 'CUBES_MERGED')).toBe(true);
-    // 4 discs -> 3 merge into 1, 1 remains = 2 total discs
-    expect(controller.getBoard().getRemainingCubeCount()).toBe(2);
+    expect(res.events.some((e) => e.type === 'CUBES_MERGED')).toBe(false);
+    // Board-disc auto-merge is disabled: all 4 discs remain independent
+    expect(controller.getBoard().getRemainingCubeCount()).toBe(4);
   });
 
   it('respects obstacles and board boundaries', () => {
