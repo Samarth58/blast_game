@@ -12,9 +12,6 @@
     "studio:build": "tsc --noEmit && vite build --config studio/vite.config.ts"
   },
   "dependencies": {
-    "@fontsource/boogaloo": "^5.3.1",
-    "@fontsource/capriola": "^5.3.1",
-    "@fontsource/source-code-pro": "^5.3.2",
     "pixi.js": "^8.6.6"
   },
   "devDependencies": {

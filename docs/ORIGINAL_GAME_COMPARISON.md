@@ -94,9 +94,3 @@ The `docs/evidence/` directory contains **gameplay** screenshots only (Levels 14
 - Victory / Defeat / Pause Modals
 - Shop / Leaderboard / Team Screens
 - Exact Jack-in-the-box booster mechanic (visual icon is confirmed; exact gameplay effect is unverified in `docs/evidence/`).
-
----
-
-## 9. Confirmed Merge Architecture
-- **Shooter-Tray Merging**: **Enabled**. When three same-color shooters occupy the 5-slot tray (`SlotTrayModel.mergeThreeSameColorShooters`), they merge into one shooter with combined remaining ammo, freeing two tray slots (`SHOOTERS_MERGED`).
-- **Board-Disc Auto-Merging**: **Permanently Disabled by Design**. Matching cubes/discs on the board remain independent on every level (including Level 11+), and Magnet activations do not trigger board-disc merging.

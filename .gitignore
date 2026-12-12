@@ -39,7 +39,6 @@ artifacts/
 *.ntvs*
 *.njsproj
 *.sln
-
 *.sw?
 .DS_Store
 Thumbs.db

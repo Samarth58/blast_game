@@ -1,6 +1,5 @@
 import { Container, Graphics, BitmapText } from 'pixi.js';
 import { CubeDef } from '../core/types';
-import { HammerBooster } from '../core/HammerBooster';
 import { GraphicAssets } from './GraphicAssets';
 import { PRESENTATION_LAYOUT } from './theme';
 import { AnimationManager } from './AnimationManager';
@@ -245,33 +244,18 @@ export class BoardView extends Container {
       }
 
       if (this.hammerTargeting) {
-        if (HammerBooster.isStandardCube(cube)) {
-          sprite.alpha = 1;
-          sprite.eventMode = 'static';
-          sprite.cursor = 'crosshair';
-          sprite.removeAllListeners('pointerdown');
-          const targetCol = cube.col;
-          const targetRow = cube.row;
-          sprite.on('pointerdown', () => {
-            this.emit('cubeTap', targetCol, targetRow);
-          });
-        } else {
-          sprite.alpha = 0.55;
-          if (sprite.eventMode !== 'none') {
-            sprite.eventMode = 'none';
-            sprite.cursor = 'default';
-            sprite.removeAllListeners('pointerdown');
-          }
-        }
-      } else {
-        if (sprite.alpha === 0.55) {
-          sprite.alpha = 1;
-        }
-        if (sprite.eventMode !== 'none') {
-          sprite.eventMode = 'none';
-          sprite.cursor = 'default';
-          sprite.removeAllListeners('pointerdown');
-        }
+        sprite.eventMode = 'static';
+        sprite.cursor = 'crosshair';
+        sprite.removeAllListeners('pointerdown');
+        const targetCol = cube.col;
+        const targetRow = cube.row;
+        sprite.on('pointerdown', () => {
+          this.emit('cubeTap', targetCol, targetRow);
+        });
+      } else if (sprite.eventMode !== 'none') {
+        sprite.eventMode = 'none';
+        sprite.cursor = 'default';
+        sprite.removeAllListeners('pointerdown');
       }
     }
 

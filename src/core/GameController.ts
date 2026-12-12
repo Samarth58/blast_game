@@ -8,8 +8,6 @@ import {
 } from './types';
 import { GameEngineConfig, validateConfig } from '../config/gameConfig';
 import { DEFAULT_MAGNET_CONFIG } from '../config/boosterConfig';
-import { HammerBooster } from './HammerBooster';
-import { MagnetBooster } from './MagnetBooster';
 import { BoardModel } from './BoardModel';
 import { SlotTrayModel } from './SlotTrayModel';
 import { QueueModel } from './QueueModel';
@@ -447,36 +445,8 @@ export class GameController {
   }
 
   /**
-   * Magnet Booster (Queue Selection): brings the selected shooter bubble at (colIndex, rowIndex)
-   * to the front of its column while preserving the relative order of all other shooters.
-   */
-  public useMagnetQueueBooster(colIndex: number, rowIndex: number): { success: boolean; events: GameEvent[] } {
-    const events: GameEvent[] = [];
-    if (this.status !== 'PLAYING') {
-      return { success: false, events };
-    }
-
-    const res = MagnetBooster.apply(this.queue, colIndex, rowIndex);
-    if (!res.success || !res.shooter) {
-      return { success: false, events };
-    }
-
-    events.push({
-      type: 'MAGNET_QUEUE_MOVED',
-      tick: this.totalTicks,
-      colIndex: res.colIndex,
-      fromRowIndex: res.fromRowIndex,
-      shooterId: res.shooter.id,
-    });
-
-    this.finalizeBoosterAction(events);
-    return { success: true, events };
-  }
-
-  /**
-   * Hammer Booster: strikes a standard colored cube at (col, row) and clears
-   * all eligible standard cubes of that same color across the entire board simultaneously.
-   * Excludes multi-HP obstacles, chests, keys, locked objects, and special entities.
+   * Hammer Booster: strikes a specific board cell (col, row), dealing up to 10 damage
+   * to the cube or multi-cell obstacle occupying that cell.
    */
   public useHammerBooster(col: number, row: number): { success: boolean; events: GameEvent[] } {
     const events: GameEvent[] = [];
@@ -484,37 +454,18 @@ export class GameController {
       return { success: false, events };
     }
 
-    const res = HammerBooster.collectMatchingStandardCubes(this.board, col, row);
-    if (!res.success || !res.targetColor || res.clearedCubes.length === 0) {
+    const target = this.board.getCubeAt(col, row);
+    if (!target || target.hp <= 0) {
       return { success: false, events };
     }
 
-    const clearedPositions = res.clearedCubes.map((c) => ({ col: c.col, row: c.row }));
-    const processedIds = new Set<string>();
-
-    for (const cube of res.clearedCubes) {
-      if (processedIds.has(cube.id)) continue;
-      processedIds.add(cube.id);
-      const current = this.board.getCube(cube.id);
-      if (current && current.hp > 0) {
-        this.applyBoosterDamage(current.id, current.hp, events);
-      }
-    }
-
-    events.push({
-      type: 'HAMMER_COLOR_CLEARED',
-      tick: this.totalTicks,
-      color: res.targetColor,
-      clearedCount: processedIds.size,
-      clearedPositions,
-    });
-
+    this.applyBoosterDamage(target.id, 10, events);
     this.finalizeBoosterAction(events);
     return { success: true, events };
   }
 
   /**
-   * Wand Booster: blasts all currently exposed cubes along the bottom front line (5 damage each).
+   * Wand Booster: blasts all currently exposed cubes along the bottom front line (1 damage each).
    */
   public useWandBooster(): { success: boolean; events: GameEvent[] } {
     const events: GameEvent[] = [];
@@ -529,7 +480,7 @@ export class GameController {
 
     for (const target of exposed) {
       if (this.board.getCube(target.id)) {
-        this.applyBoosterDamage(target.id, 5, events);
+        this.applyBoosterDamage(target.id, 2, events);
       }
     }
 

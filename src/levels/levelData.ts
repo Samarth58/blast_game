@@ -693,7 +693,7 @@ export const LEVELS: LevelConfig[] = [
     },
     colorAt: (c, r) => {
       if (c === 3 || c === 6) return 'darkGray';
-      const palette: ColorId[] = ['red', 'blue', 'yellow', 'white'];
+      const palette: ColorId[] = ['red', 'blue', 'yellow', 'white', 'purple'];
       return palette[(c + r) % palette.length];
     },
   }),

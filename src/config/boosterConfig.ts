@@ -1,7 +1,5 @@
 export type ActiveBoosterId = 'magnet' | 'hammer' | 'wand';
 
-export const DEFAULT_HAMMER_DAMAGE = 10;
-
 export interface MagnetConfig {
   enabledFromLevel: number;
   attractionRadius: number;
@@ -47,7 +45,7 @@ export const BOOSTER_DEFINITIONS: Record<ActiveBoosterId, BoosterDefinition> = {
     id: 'wand',
     label: 'Wand',
     unlockLevel: 7,
-    coinCost: 100,
+    coinCost: 120,
     maxUsesPerLevel: 2,
   },
 };
@@ -63,8 +61,8 @@ export const FEATURE_UNLOCK_MILESTONES: ReadonlyArray<FeatureUnlockMilestone> = 
   { id: 'magnet', label: 'Magnet Booster', unlockLevel: 3, boosterId: 'magnet' },
   { id: 'obstacles', label: '2×2 Obstacles', unlockLevel: 4 },
   { id: 'hammer', label: 'Hammer Booster', unlockLevel: 5, boosterId: 'hammer' },
+  { id: 'mystery', label: 'Mystery Shooters', unlockLevel: 6 },
   { id: 'wand', label: 'Magic Wand', unlockLevel: 7, boosterId: 'wand' },
-  { id: 'mystery', label: 'Mystery Shooters', unlockLevel: 21 },
 ];
 
 export function isBoosterUnlocked(id: ActiveBoosterId, levelId: number, highestUnlockedLevel: number = levelId): boolean {

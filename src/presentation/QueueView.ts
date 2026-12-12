@@ -57,12 +57,7 @@ export class QueueView extends Container {
   }> = [];
   private hideAmmoInQueue: boolean;
   private highlightShooterId: string | null = null;
-  private magnetTargeting = false;
   private animElapsed = 0;
-
-  public setMagnetTargeting(enabled: boolean): void {
-    this.magnetTargeting = enabled;
-  }
 
   public setFastMode(enabled: boolean): void {
     this.fastMode = enabled;
@@ -115,11 +110,6 @@ export class QueueView extends Container {
     this.addChild(this.backgroundGfx);
 
     this.columnsContainer = new Container();
-    const queueMask = new Graphics();
-    queueMask.rect(bounds.x, bounds.y, bounds.width, bounds.height);
-    queueMask.fill({ color: 0xffffff });
-    this.addChild(queueMask);
-    this.columnsContainer.mask = queueMask;
     this.addChild(this.columnsContainer);
   }
 
@@ -255,43 +245,14 @@ export class QueueView extends Container {
           });
         }
 
-        // Only rows 0..3 fit cleanly above BoosterDockView (y: 876..944)
-        const isVisibleRow = r < 4;
-        sprite.visible = isVisibleRow;
-
-        // Highlight glow visibility for Level 1 onboarding or Magnet targeting
+        // Highlight glow visibility for Level 1 onboarding
         const glow = sprite.getChildByLabel('highlightGlow', true) as Graphics | null;
-        const isMagnetEligible = isVisibleRow && this.magnetTargeting && r >= 1;
         if (glow) {
-          glow.visible = this.highlightShooterId === shooter.id || isMagnetEligible;
-          if (isMagnetEligible) {
-            glow.alpha = 0.6 + 0.4 * Math.sin(this.animElapsed * 6);
-          } else {
-            glow.alpha = 1;
-          }
+          glow.visible = this.highlightShooterId === shooter.id;
         }
 
-        // Pointer interactions: Magnet targeting mode vs normal dispatch mode
-        if (!isVisibleRow) {
-          sprite.eventMode = 'none';
-          sprite.cursor = 'default';
-          sprite.removeAllListeners();
-        } else if (this.magnetTargeting) {
-          if (isMagnetEligible) {
-            sprite.eventMode = 'static';
-            sprite.cursor = 'pointer';
-            sprite.removeAllListeners();
-            const colIndex = c;
-            const rowIndex = r;
-            sprite.on('pointerdown', () => {
-              this.emit('magnetSelect', colIndex, rowIndex);
-            });
-          } else {
-            sprite.eventMode = 'none';
-            sprite.cursor = 'default';
-            sprite.removeAllListeners();
-          }
-        } else if (isHead) {
+        // Pointer interactions for accessible front shooters (never blocked by shift animation)
+        if (isHead) {
           sprite.eventMode = 'static';
           sprite.cursor = 'pointer';
           sprite.removeAllListeners();
