@@ -17,10 +17,6 @@ interface SimulationResult {
  */
 async function solveLevel(level: LevelConfig): Promise<SimulationResult> {
   // We explore dispatch sequences using BFS/heuristic search
-  interface SearchNode {
-    dispatches: number[];
-    remainingHp: number;
-  }
 
   // Helper to simulate a given dispatch sequence
   function simulateSequence(dispatches: number[]): {
@@ -195,7 +191,7 @@ async function solveLevel(level: LevelConfig): Promise<SimulationResult> {
   const seenStates = new Set<string>();
 
   for (let depth = 0; depth < MAX_DEPTH && beam.length > 0; depth++) {
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const nextBeam: BeamNode[] = [];
     for (const node of beam) {
       const sim = simulateSequence(node.dispatches);
