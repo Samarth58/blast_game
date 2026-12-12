@@ -73,4 +73,53 @@ describe('Heart Regeneration System', () => {
     expect(formatHeartCountdown(24 * 60 * 1000 + 35 * 1000)).toBe('24:35');
     expect(formatHeartCountdown(0)).toBe('00:00');
   });
+
+  it('persists lastHeartRegenAt and regenerates across browser refresh and close/reopen', () => {
+    const persisted = new Map<string, string>();
+    const makeBackend = () => ({
+      getItem: (k: string) => persisted.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        persisted.set(k, v);
+      },
+      removeItem: (k: string) => {
+        persisted.delete(k);
+      },
+    });
+
+    const t0 = 1_700_000_000_000;
+    const session1 = new StorageService(makeBackend());
+    for (let i = 0; i < 5; i++) {
+      session1.deductHeart(t0);
+    }
+    expect(session1.getHearts(t0)).toBe(0);
+
+    const rawSaved = persisted.get('blast_game_progression_v1');
+    expect(rawSaved).toBeTruthy();
+    const parsed = JSON.parse(rawSaved!) as { hearts: number; lastHeartRegenAt?: number };
+    expect(parsed.hearts).toBe(0);
+    expect(parsed.lastHeartRegenAt).toBe(t0);
+
+    // Simulated browser refresh after 10 minutes: 0 hearts, 20:00 remaining
+    const session2 = new StorageService(makeBackend());
+    const after10m = session2.getHeartRegenState(t0 + 10 * 60 * 1000);
+    expect(after10m.hearts).toBe(0);
+    expect(after10m.nextRegenMs).toBe(20 * 60 * 1000);
+
+    // Simulated browser close and reopen after 95 minutes: 3 hearts, 25:00 remaining
+    const session3 = new StorageService(makeBackend());
+    const after95m = session3.getHeartRegenState(t0 + 95 * 60 * 1000);
+    expect(after95m.hearts).toBe(3);
+    expect(after95m.nextRegenMs).toBe(25 * 60 * 1000);
+
+    // Simulated reopen after 3 hours: capped at 5 hearts, countdown 0, lastHeartRegenAt cleared
+    const session4 = new StorageService(makeBackend());
+    const after3h = session4.getHeartRegenState(t0 + 180 * 60 * 1000);
+    expect(after3h.hearts).toBe(5);
+    expect(after3h.nextRegenMs).toBe(0);
+    const finalParsed = JSON.parse(persisted.get('blast_game_progression_v1')!) as {
+      hearts: number;
+      lastHeartRegenAt?: number;
+    };
+    expect(finalParsed.lastHeartRegenAt).toBeUndefined();
+  });
 });

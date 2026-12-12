@@ -176,7 +176,7 @@ export class StorageService {
         highestUnlockedLevel:
           typeof parsed.highestUnlockedLevel === 'number' &&
           parsed.highestUnlockedLevel >= 1 &&
-          parsed.highestUnlockedLevel <= 20
+          parsed.highestUnlockedLevel <= 22
             ? Math.floor(parsed.highestUnlockedLevel)
             : 1,
         levelProgress: {},
@@ -194,12 +194,17 @@ export class StorageService {
         coins: validCoins,
         boosters: validBoosters,
         hearts: validHearts,
+        ...(typeof parsed.lastHeartRegenAt === 'number' &&
+        Number.isFinite(parsed.lastHeartRegenAt) &&
+        parsed.lastHeartRegenAt >= 0
+          ? { lastHeartRegenAt: parsed.lastHeartRegenAt }
+          : {}),
       };
 
       if (parsed.levelProgress && typeof parsed.levelProgress === 'object') {
         for (const [key, val] of Object.entries(parsed.levelProgress)) {
           const lvl = parseInt(key, 10);
-          if (isNaN(lvl) || lvl < 1 || lvl > 20) continue;
+          if (isNaN(lvl) || lvl < 1 || lvl > 22) continue;
           if (!val || typeof val !== 'object') continue;
 
           const progress = val as Partial<LevelProgress>;
@@ -261,7 +266,7 @@ export class StorageService {
 
     let newlyUnlocked = false;
     const nextLevel = levelId + 1;
-    if (nextLevel > data.highestUnlockedLevel && nextLevel <= 20) {
+    if (nextLevel > data.highestUnlockedLevel && nextLevel <= 22) {
       data.highestUnlockedLevel = nextLevel;
       newlyUnlocked = true;
     }
@@ -440,8 +445,15 @@ export class StorageService {
   }
 
   public getHeartRegenState(now = Date.now()): { hearts: number; maxHearts: number; nextRegenMs: number } {
-    const hearts = this.getHearts(now);
-    const nextRegenMs = this.getNextHeartRegenMs(now);
+    const data = this.loadProgression();
+    const hearts = this.applyHeartRegeneration(data, now);
+    if (hearts >= MAX_HEARTS) {
+      return { hearts, maxHearts: MAX_HEARTS, nextRegenMs: 0 };
+    }
+    const lastRegen = data.lastHeartRegenAt ?? now;
+    const elapsed = Math.max(0, now - lastRegen);
+    const remainder = elapsed % HEART_REGEN_INTERVAL_MS;
+    const nextRegenMs = remainder === 0 ? HEART_REGEN_INTERVAL_MS : HEART_REGEN_INTERVAL_MS - remainder;
     return { hearts, maxHearts: MAX_HEARTS, nextRegenMs };
   }
 

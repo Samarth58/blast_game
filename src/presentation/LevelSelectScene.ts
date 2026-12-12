@@ -43,6 +43,8 @@ export class LevelSelectScene extends Container {
   private currentStageIndex = 0;
   private totalStages: number;
   private currentLevelId: number;
+  private topHud: StitchTopHud | null = null;
+  private heartSyncTimer = 0;
 
   constructor(options: LevelSelectSceneOptions) {
     super();
@@ -79,8 +81,19 @@ export class LevelSelectScene extends Container {
     this.renderView();
   }
 
+  public syncHeartsHud(): void {
+    if (!this.topHud) return;
+    const state = this.storageService.getHeartRegenState();
+    this.topHud.updateStats(this.storageService.getCoins(), state.hearts, state.maxHearts, state.nextRegenMs);
+  }
+
   public update(deltaSeconds: number): void {
     this.animManager.update(deltaSeconds);
+    this.heartSyncTimer += deltaSeconds;
+    if (this.heartSyncTimer >= 1) {
+      this.heartSyncTimer %= 1;
+      this.syncHeartsHud();
+    }
   }
 
   public override destroy(options?: any): void {
@@ -104,15 +117,18 @@ export class LevelSelectScene extends Container {
     this.addChild(sky);
 
     // 2. Top HUD Bar
-    const topHud = new StitchTopHud({
+    const regenState = this.storageService.getHeartRegenState();
+    this.topHud = new StitchTopHud({
       mode: 'levels',
       coins: this.storageService.getCoins(),
-      hearts: this.storageService.getHearts(),
+      hearts: regenState.hearts,
+      maxHearts: regenState.maxHearts,
+      nextRegenMs: regenState.nextRegenMs,
       animManager: this.animManager,
       onBack: () => this.onBackToHome?.(),
       onSettings: () => this.onOpenSettings?.(),
     });
-    this.addChild(topHud);
+    this.addChild(this.topHud);
 
     // 3. Stage Header & Prev/Next Chevrons (y: 84..128, center y = 106)
     const stageY = 106;

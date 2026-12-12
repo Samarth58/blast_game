@@ -9,6 +9,8 @@ import { StitchMascot } from './ui/StitchMascot';
 import { NavTabId, StitchBottomNav, StitchTopHud } from './ui/StitchNavChrome';
 import { STITCH_COLORS, createDisplayTextStyle, createLabelTextStyle } from './theme';
 
+const HEART_REFILL_COST = 100;
+
 export interface HomeSceneOptions {
   storageService: StorageService;
   audioManager?: AudioManager | undefined;
@@ -38,6 +40,13 @@ export class HomeScene extends Container {
   private toastText: Text;
   private toastTimer = 0;
   private animElapsed = 0;
+  private heartSyncTimer = 0;
+  private refillModalRefs: {
+    modal: Container;
+    info: Text;
+    actionBg: Graphics;
+    actionLabel: Text;
+  } | null = null;
   private nextLevel: LevelConfig;
 
   private onPlayLevel: (levelConfig: LevelConfig) => void;
@@ -143,6 +152,12 @@ export class HomeScene extends Container {
       if (this.toastTimer <= 0) {
         this.toastContainer.visible = false;
       }
+    }
+
+    this.heartSyncTimer += deltaSeconds;
+    if (this.heartSyncTimer >= 1) {
+      this.heartSyncTimer %= 1;
+      this.syncHeartsHud();
     }
   }
 
@@ -468,18 +483,93 @@ export class HomeScene extends Container {
 
   public syncHeartsHud(): void {
     const state = this.storageService.getHeartRegenState();
-    this.topHud.updateStats(this.storageService.getCoins(), state.hearts, state.maxHearts, state.nextRegenMs);
+    const coins = this.storageService.getCoins();
+    this.topHud.updateStats(coins, state.hearts, state.maxHearts, state.nextRegenMs);
+    this.syncRefillModal(state, coins);
   }
 
-  private showRefillModal(): void {
-    const state = this.storageService.getHeartRegenState();
-    const isDev = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+  private isDevMode(): boolean {
+    return Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+  }
 
+  private getRefillModalState(
+    state: { hearts: number; maxHearts: number; nextRegenMs: number },
+    coins: number
+  ): {
+    infoText: string;
+    buttonLabel: string;
+    canCoinRefill: boolean;
+    canFreeRefill: boolean;
+    canRefill: boolean;
+  } {
+    const isFull = state.hearts >= state.maxHearts;
+    const isDev = this.isDevMode();
+    const canCoinRefill = !isFull && coins >= HEART_REFILL_COST;
+    const canFreeRefill = !isFull && !canCoinRefill && isDev;
+    const canRefill = canCoinRefill || canFreeRefill;
+
+    const totalSecs = Math.max(0, Math.ceil(state.nextRegenMs / 1000));
+    const mins = Math.floor(totalSecs / 60);
+    const secs = totalSecs % 60;
+    const countdown = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    const infoText = isFull
+      ? `Lives: ${state.hearts}/${state.maxHearts} (Full)`
+      : `Lives: ${state.hearts}/${state.maxHearts}\nNext life: ${countdown}\nCoins: ${coins} / ${HEART_REFILL_COST}`;
+
+    const buttonLabel = isFull
+      ? 'Lives Full'
+      : canCoinRefill
+        ? `Refill Lives (${HEART_REFILL_COST})`
+        : canFreeRefill
+          ? 'Free Refill (DEV)'
+          : `Need ${HEART_REFILL_COST} Coins`;
+
+    return { infoText, buttonLabel, canCoinRefill, canFreeRefill, canRefill };
+  }
+
+  private syncRefillModal(
+    state = this.storageService.getHeartRegenState(),
+    coins = this.storageService.getCoins()
+  ): void {
+    if (!this.refillModalRefs) return;
+    if (!this.refillModalRefs.modal.parent) {
+      this.refillModalRefs = null;
+      return;
+    }
+
+    const modalState = this.getRefillModalState(state, coins);
+    this.refillModalRefs.info.text = modalState.infoText;
+    this.refillModalRefs.actionLabel.text = modalState.buttonLabel;
+    this.refillModalRefs.actionBg.clear();
+    this.refillModalRefs.actionBg.roundRect(145, 495, 250, 48, 12);
+    this.refillModalRefs.actionBg.fill({ color: modalState.canRefill ? 0x0061a7 : 0x94a3b8 });
+    this.refillModalRefs.actionBg.cursor = modalState.canRefill ? 'pointer' : 'default';
+  }
+
+  private closeRefillModal(): void {
+    if (this.refillModalRefs) {
+      const { modal } = this.refillModalRefs;
+      this.refillModalRefs = null;
+      if (modal.parent === this) {
+        this.removeChild(modal);
+      }
+      modal.destroy({ children: true });
+      return;
+    }
     const existing = this.getChildByLabel('refill-modal');
     if (existing) {
       this.removeChild(existing);
       existing.destroy({ children: true });
     }
+  }
+
+  private showRefillModal(): void {
+    const state = this.storageService.getHeartRegenState();
+    const coins = this.storageService.getCoins();
+    const modalState = this.getRefillModalState(state, coins);
+
+    this.closeRefillModal();
 
     const modal = new Container();
     modal.label = 'refill-modal';
@@ -489,8 +579,7 @@ export class HomeScene extends Container {
     backdrop.fill({ color: 0x0f172a, alpha: 0.55 });
     backdrop.eventMode = 'static';
     backdrop.on('pointertap', () => {
-      this.removeChild(modal);
-      modal.destroy({ children: true });
+      this.closeRefillModal();
     });
     modal.addChild(backdrop);
 
@@ -510,16 +599,8 @@ export class HomeScene extends Container {
     title.y = 365;
     modal.addChild(title);
 
-    const mins = Math.floor(Math.ceil(state.nextRegenMs / 1000) / 60);
-    const secs = Math.ceil(state.nextRegenMs / 1000) % 60;
-    const countdown = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    const infoText =
-      state.hearts >= state.maxHearts
-        ? `Lives: ${state.hearts}/${state.maxHearts} (Full)`
-        : `Lives: ${state.hearts}/${state.maxHearts}\nNext life: ${countdown}`;
-
     const info = new Text({
-      text: infoText,
+      text: modalState.infoText,
       style: { fontSize: 16, fontWeight: '600', fill: 0x334155, align: 'center' },
     });
     info.anchor.set(0.5);
@@ -527,28 +608,31 @@ export class HomeScene extends Container {
     info.y = 430;
     modal.addChild(info);
 
-    const canFreeRefill = isDev && state.hearts < state.maxHearts;
     const actionBg = new Graphics();
     actionBg.roundRect(145, 495, 250, 48, 12);
-    actionBg.fill({ color: canFreeRefill ? 0x0061a7 : 0x94a3b8 });
+    actionBg.fill({ color: modalState.canRefill ? 0x0061a7 : 0x94a3b8 });
     actionBg.eventMode = 'static';
-    actionBg.cursor = canFreeRefill ? 'pointer' : 'default';
-    if (canFreeRefill) {
-      actionBg.on('pointertap', () => {
+    actionBg.cursor = modalState.canRefill ? 'pointer' : 'default';
+    actionBg.on('pointertap', () => {
+      const latestState = this.storageService.getHeartRegenState();
+      const latestCoins = this.storageService.getCoins();
+      const latest = this.getRefillModalState(latestState, latestCoins);
+      if (latest.canCoinRefill) {
+        if (this.storageService.spendCoins(HEART_REFILL_COST)) {
+          this.storageService.refillHearts();
+          this.syncHeartsHud();
+          this.closeRefillModal();
+        }
+      } else if (latest.canFreeRefill) {
         this.storageService.refillHearts();
         this.syncHeartsHud();
-        this.removeChild(modal);
-        modal.destroy({ children: true });
-      });
-    }
+        this.closeRefillModal();
+      }
+    });
     modal.addChild(actionBg);
 
     const actionLabel = new Text({
-      text: isDev
-        ? state.hearts >= state.maxHearts
-          ? 'Lives Full'
-          : 'Free Refill (DEV)'
-        : 'Store Refill Unavailable',
+      text: modalState.buttonLabel,
       style: { fontSize: 15, fontWeight: '700', fill: 0xf8fafc },
     });
     actionLabel.anchor.set(0.5);
@@ -556,6 +640,7 @@ export class HomeScene extends Container {
     actionLabel.y = 519;
     modal.addChild(actionLabel);
 
+    this.refillModalRefs = { modal, info, actionBg, actionLabel };
     this.addChild(modal);
   }
 

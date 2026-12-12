@@ -13,6 +13,17 @@ import { PauseOverlay } from './presentation/PauseOverlay';
 import { AudioManager } from './audio/AudioManager';
 import { LossReason } from './core/types';
 import { AnimationManager } from './presentation/AnimationManager';
+import { ParticleSystem } from './presentation/ParticleSystem';
+import '@fontsource/boogaloo/400.css';
+import '@fontsource/capriola/400.css';
+import '@fontsource/source-code-pro/600.css';
+import '@fontsource/source-code-pro/700.css';
+import { loadUiFonts } from './ui/theme';
+import { loadScreenBackgrounds, preloadUiIcons } from './ui/kit/IconLoader';
+import { ScreenManager } from './ui/ScreenManager';
+import { LoadingScreen } from './ui/screens/LoadingScreen';
+import { VictoryScreen } from './ui/screens/VictoryScreen';
+import { LevelFailedScreen } from './ui/screens/LevelFailedScreen';
 
 const LOGICAL_WIDTH = PRESENTATION_LAYOUT.logicalWidth;
 const LOGICAL_HEIGHT = PRESENTATION_LAYOUT.logicalHeight;
@@ -37,6 +48,8 @@ async function bootstrap(): Promise<void> {
   }
 
   await waitForFonts();
+  await loadUiFonts();
+  await preloadUiIcons();
 
   const app = new Application();
 
@@ -68,11 +81,13 @@ async function bootstrap(): Promise<void> {
     if (document.visibilityState === 'visible') {
       storageService.getHearts();
       activeHomeScene?.syncHeartsHud();
+      activeLevelSelectScene?.syncHeartsHud();
     }
   });
   window.addEventListener('focus', () => {
     storageService.getHearts();
     activeHomeScene?.syncHeartsHud();
+    activeLevelSelectScene?.syncHeartsHud();
   });
   const audioManager = new AudioManager(storageService);
   audioManager.startMusic();
@@ -228,52 +243,31 @@ async function bootstrap(): Promise<void> {
         const result = isCustom
           ? { isNewHigh: false, coinsAwarded: 0 }
           : storageService.recordLevelResult(levelConfig.id, finalScore, stars);
-        const { isNewHigh, coinsAwarded } = result;
+        const { coinsAwarded } = result;
         const coinBalance = storageService.getCoins();
         gameScene.updateCoinBalance(coinBalance);
-        const progress = isCustom ? undefined : storageService.getLevelProgress(levelConfig.id);
-        const hasNextLevel = !isCustom && levelConfig.id < PLAYABLE_LEVELS.length;
 
-        gameScene.showVictoryOverlay({
-          levelId: levelConfig.id,
-          score: finalScore,
-          bestScore: progress?.bestScore ?? finalScore,
+        screenManager.show('victory', {
+          level: levelConfig.id,
           stars,
-          isNewHigh,
-          coinsAwarded,
-          coinBalance,
-          hasNextLevel,
-          onNextLevel: () => {
-            const nextLvl = PLAYABLE_LEVELS.find((l) => l.id === levelConfig.id + 1);
-            if (nextLvl) startLevel(nextLvl);
-            else showLevelSelect();
-          },
-          onReplay: () => {
-            startLevel(levelConfig, isCustom);
-          },
-          onGoToLevels: () => {
-            if (isCustom) showLevelSelect();
-            else showHome();
-          },
+          coinsEarned: coinsAwarded,
+          clearPercent: 100,
+          hearts: storageService.getHearts(),
+          maxHearts: 5,
+          coins: coinBalance,
         });
       },
-      onDefeat: (reason: LossReason, finalScore: number) => {
+      onDefeat: (_reason: LossReason, _finalScore: number) => {
         const remainingHearts = isCustom ? storageService.getHearts() : storageService.deductHeart();
-        gameScene.showDefeatOverlay({
-          levelId: levelConfig.id,
-          reason,
-          score: finalScore,
-          remainingHearts,
-          onRetry: () => {
-            if (isCustom || storageService.hasHearts()) {
-              startLevel(levelConfig, isCustom);
-            } else {
-              showHome();
-            }
-          },
-          onGoToLevels: () => {
-            showHome();
-          },
+        screenManager.show('fail', {
+          level: levelConfig.id,
+          hearts: remainingHearts,
+          maxHearts: 5,
+          coins: storageService.getCoins(),
+          trackUsed: 5,
+          trackMax: 5,
+          reviveCost: 100,
+          reviveSlots: 2,
         });
       },
     });
@@ -286,11 +280,96 @@ async function bootstrap(): Promise<void> {
 
   // URL deep-linking support for all 7 screens + default Loading -> Home flow
   const urlParams = new URLSearchParams(window.location.search);
+  const screenParam = urlParams.get('screen');
+  const uiParticles = new ParticleSystem();
+  const screenManager = new ScreenManager(root);
+
+  const stitchLoadingScreen = new LoadingScreen(transitionAnimManager);
+  const stitchVictoryScreen = new VictoryScreen(transitionAnimManager, uiParticles, {
+    onNext: () => {
+      screenManager.hide('victory');
+      const curId = activeGameScene ? (window as any).__currentLevelId ?? 1 : 1;
+      const nextLvl = PLAYABLE_LEVELS.find((l) => l.id === curId + 1);
+      if (nextLvl) startLevel(nextLvl);
+      else showLevelSelect();
+    },
+    onReplay: () => {
+      screenManager.hide('victory');
+      const curId = (window as any).__currentLevelId ?? 1;
+      const lvl = PLAYABLE_LEVELS.find((l) => l.id === curId);
+      if (lvl) startLevel(lvl);
+      else showHome();
+    },
+    onHome: () => {
+      screenManager.hide('victory');
+      showHome();
+    },
+    onSettings: () => {
+      // Settings hook
+    },
+  });
+  const stitchFailScreen = new LevelFailedScreen(transitionAnimManager, {
+    onRevive: () => {
+      if (storageService.getCoins() >= 100) {
+        storageService.spendCoins(100);
+        screenManager.hide('fail');
+      }
+    },
+    onReplay: () => {
+      screenManager.hide('fail');
+      const curId = (window as any).__currentLevelId ?? 1;
+      const lvl = PLAYABLE_LEVELS.find((l) => l.id === curId);
+      if (lvl && storageService.hasHearts()) startLevel(lvl);
+      else showHome();
+    },
+    onHome: () => {
+      screenManager.hide('fail');
+      showHome();
+    },
+    onSettings: () => {
+      // Settings hook
+    },
+  });
+
+  const bgs = await loadScreenBackgrounds((p) => {
+    stitchLoadingScreen.setProgress(p);
+  });
+  stitchLoadingScreen.setBackgroundTexture(bgs.loading);
+  stitchVictoryScreen.setBackgroundTexture(bgs.victory);
+  stitchFailScreen.setBackgroundTexture(bgs.fail);
+
+  screenManager.register('loading', stitchLoadingScreen);
+  screenManager.register('victory', stitchVictoryScreen);
+  screenManager.register('fail', stitchFailScreen);
+
   const targetLevelId = parseInt(urlParams.get('level') || '', 10);
   const viewParam = urlParams.get('view');
   const holdLoading = urlParams.get('hold') === '1';
 
-  if (!isNaN(targetLevelId) && targetLevelId >= 1 && targetLevelId <= PLAYABLE_LEVELS.length) {
+  if (screenParam === 'loading') {
+    screenManager.show('loading', { progress: 0.42 });
+  } else if (screenParam === 'victory') {
+    screenManager.show('victory', {
+      level: 8,
+      stars: 3,
+      coinsEarned: 50,
+      clearPercent: 100,
+      hearts: 5,
+      maxHearts: 5,
+      coins: 1050,
+    });
+  } else if (screenParam === 'fail') {
+    screenManager.show('fail', {
+      level: 8,
+      hearts: 4,
+      maxHearts: 5,
+      coins: 1000,
+      trackUsed: 5,
+      trackMax: 5,
+      reviveCost: 100,
+      reviveSlots: 2,
+    });
+  } else if (!isNaN(targetLevelId) && targetLevelId >= 1 && targetLevelId <= PLAYABLE_LEVELS.length) {
     const targetLvl = PLAYABLE_LEVELS.find((l) => l.id === targetLevelId)!;
     startLevel(targetLvl);
   } else if (viewParam === 'level-select') {
@@ -298,15 +377,12 @@ async function bootstrap(): Promise<void> {
   } else if (viewParam === 'home') {
     showHome();
   } else {
-    activeLoadingScene = new LoadingScene({
-      durationSeconds: holdLoading ? 9999 : 0.9,
-      onComplete: () => {
-        if (!holdLoading) {
-          showHome();
-        }
-      },
-    });
-    root.addChild(activeLoadingScene);
+    screenManager.show('loading', { progress: 1 });
+    if (!holdLoading) {
+      setTimeout(() => {
+        stitchLoadingScreen.playExit(() => showHome());
+      }, 600);
+    }
   }
 
   // Fixed-step 60Hz simulation ticker
@@ -317,6 +393,7 @@ async function bootstrap(): Promise<void> {
     const deltaSeconds = Math.min(ticker.deltaMS / 1000, 0.1);
 
     transitionAnimManager.update(deltaSeconds);
+    uiParticles.update(deltaSeconds);
 
     if (activeLoadingScene) {
       activeLoadingScene.update(deltaSeconds);
