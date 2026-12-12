@@ -40,15 +40,15 @@ describe('VideoFidelity (Original Mobile Recreation)', () => {
     const controller = new GameController(SCRIPTED_LEVEL);
     const beforeHp = controller.getRemainingTargetUnits();
 
-    const magRes = controller.useMagnetBooster();
+    const magRes = controller.useMagnetBooster('q_1_1');
     expect(magRes.success).toBe(true);
-    expect(controller.getRemainingTargetUnits()).toBeLessThan(beforeHp);
+    expect(controller.getQueue().getColumn(1).shooters[0].id).toBe('q_1_1');
+    expect(controller.getRemainingTargetUnits()).toBe(beforeHp);
 
-    const afterMagHp = controller.getRemainingTargetUnits();
     const exposed = controller.getBoard().getExposedCubes();
     const hamRes = controller.useHammerBooster(exposed[0].col, exposed[0].row);
     expect(hamRes.success).toBe(true);
-    expect(controller.getRemainingTargetUnits()).toBeLessThan(afterMagHp);
+    expect(controller.getRemainingTargetUnits()).toBeLessThan(beforeHp);
 
     const afterHamHp = controller.getRemainingTargetUnits();
     const wandRes = controller.useWandBooster();

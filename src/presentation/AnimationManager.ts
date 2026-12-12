@@ -481,43 +481,6 @@ export class AnimationManager {
     }
   }
 
-  public startMagnetPulse(target: Container): void {
-    const scale = this.getDurationScale();
-    if (scale === 0) return;
-
-    const duration = 0.24 * scale;
-    this.addTween(
-      duration,
-      (progress) => {
-        const eased = AnimationManager.easeOut(progress);
-        const pulse = 1 + Math.sin(eased * Math.PI) * 0.025;
-        target.scale.set(pulse, pulse);
-      },
-      () => {
-        target.scale.set(1, 1);
-      },
-      target
-    );
-  }
-
-  public startMagnetExpire(target: Container): void {
-    const scale = this.getDurationScale();
-    if (scale === 0) return;
-
-    const duration = 0.16 * scale;
-    this.addTween(
-      duration,
-      (progress) => {
-        const eased = AnimationManager.easeOut(progress);
-        target.alpha = 0.9 + 0.1 * eased;
-      },
-      () => {
-        target.alpha = 1;
-      },
-      target
-    );
-  }
-
   /**
    * Hammer strike: anticipation lift, accelerating swing, impact flash + shockwave + micro-shake, and recovery.
    */
@@ -626,54 +589,6 @@ export class AnimationManager {
       },
       mallet
     );
-  }
-
-  /**
-   * Magnet field rings: pulsing magnet core + 3 layered contracting field rings + collection burst.
-   */
-  public startMagnetFieldRings(parent: Container, mx: number, my: number, onBurst?: () => void): void {
-    const scale = this.getDurationScale();
-    if (scale === 0) {
-      onBurst?.();
-      return;
-    }
-
-    const colors = [0xef4444, 0x93c5fd, 0xc084fc];
-    let burstFired = false;
-
-    for (let i = 0; i < 3; i++) {
-      const ring = new Graphics();
-      ring.circle(0, 0, 44);
-      ring.stroke({ width: 2.5, color: colors[i], alpha: 0.85 });
-      ring.x = mx;
-      ring.y = my;
-      ring.scale.set(2.2);
-      ring.alpha = 0;
-      parent.addChild(ring);
-
-      const delay = i * 0.07 * scale;
-      const total = 0.34 * scale + delay;
-      this.addTween(
-        total,
-        (p) => {
-          const elapsed = p * total;
-          if (elapsed < delay) return;
-          const localP = (elapsed - delay) / (0.34 * scale);
-          const eased = AnimationManager.easeOut(localP);
-          ring.scale.set(2.2 - 1.65 * eased);
-          ring.alpha = Math.sin(localP * Math.PI) * 0.85;
-          if (i === 1 && localP >= 0.75 && !burstFired) {
-            burstFired = true;
-            onBurst?.();
-          }
-        },
-        () => {
-          parent.removeChild(ring);
-          ring.destroy();
-        },
-        ring
-      );
-    }
   }
 
   /**

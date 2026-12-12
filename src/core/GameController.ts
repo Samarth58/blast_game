@@ -7,7 +7,6 @@ import {
   SlotIndex,
 } from './types';
 import { GameEngineConfig, validateConfig } from '../config/gameConfig';
-import { DEFAULT_MAGNET_CONFIG } from '../config/boosterConfig';
 import { BoardModel } from './BoardModel';
 import { SlotTrayModel } from './SlotTrayModel';
 import { QueueModel } from './QueueModel';
@@ -25,7 +24,6 @@ export class GameController {
   private status: GameStatus = 'READY';
   private lossReason: LossReason | null = null;
   private totalTicks = 0;
-  private magnetActiveUntilTick: number | null = null;
 
   constructor(levelData: LevelData, configOverrides?: Partial<GameEngineConfig>) {
     this.config = validateConfig(configOverrides);
@@ -84,10 +82,6 @@ export class GameController {
 
   public getBulletSystem(): BulletSystem {
     return this.bulletSystem;
-  }
-
-  public isMagnetActive(): boolean {
-    return this.magnetActiveUntilTick !== null;
   }
 
   /**
@@ -189,14 +183,6 @@ export class GameController {
     this.totalTicks++;
     const currentTick = this.totalTicks;
     const events: GameEvent[] = [];
-
-    if (this.magnetActiveUntilTick !== null && currentTick >= this.magnetActiveUntilTick) {
-      this.magnetActiveUntilTick = null;
-      events.push({
-        type: 'MAGNET_EXPIRED',
-        tick: currentTick,
-      });
-    }
 
     // 1. Tick cooldowns in slot tray
     this.slotTray.tickCooldowns();
@@ -362,86 +348,29 @@ export class GameController {
   }
 
   /**
-   * Magnet Booster: targets the most abundant exposed color (preferring active slot colors)
-   * and pulls/destroys up to 5 exposed cubes of that color.
+   * Shooter Magnet: moves the selected eligible queued shooter (index >= 1)
+   * to the front (index 0) of its respective queue column.
    */
-  public useMagnetBooster(): { success: boolean; events: GameEvent[] } {
+  public useMagnetBooster(shooterId: string): { success: boolean; events: GameEvent[] } {
     const events: GameEvent[] = [];
-    if (this.status !== 'PLAYING') {
+    if (this.status !== 'PLAYING' || !shooterId) {
       return { success: false, events };
     }
 
-    // Level 11+: Magnetic attraction + 3-disc merge mechanic
-    if (this.levelData.id >= DEFAULT_MAGNET_CONFIG.enabledFromLevel) {
-      if (this.magnetActiveUntilTick !== null) {
-        return { success: false, events };
-      }
-
-      const durationTicks = Math.max(1, Math.round((DEFAULT_MAGNET_CONFIG.durationMs / 1000) * 60));
-      this.magnetActiveUntilTick = this.totalTicks + durationTicks;
-
-      const excludedIds = new Set(
-        this.bulletSystem.getActiveBullets().map((b) => b.targetCubeId)
-      );
-
-      const { movements, centerCol, centerRow } = this.board.attractMatchingDiscs(
-        DEFAULT_MAGNET_CONFIG.attractionRadius,
-        DEFAULT_MAGNET_CONFIG.minimumMergeGroup,
-        excludedIds
-      );
-
-      events.push({
-        type: 'MAGNET_ACTIVATED',
-        tick: this.totalTicks,
-        durationMs: DEFAULT_MAGNET_CONFIG.durationMs,
-        radius: DEFAULT_MAGNET_CONFIG.attractionRadius,
-        centerCol,
-        centerRow,
-      });
-
-      if (movements.length > 0) {
-        events.push({
-          type: 'DISCS_ATTRACTED',
-          tick: this.totalTicks,
-          movements,
-        });
-      }
-
-      this.finalizeBoosterAction(events);
-      return { success: true, events };
-    }
-
-    const exposed = this.board.getExposedCubes();
-    if (exposed.length === 0) {
+    const res = this.queue.moveShooterToFront(shooterId);
+    if (!res.success || !res.shooter) {
       return { success: false, events };
     }
 
-    const countsByColor = new Map<string, number>();
-    for (const c of exposed) {
-      countsByColor.set(c.color, (countsByColor.get(c.color) ?? 0) + 1);
-    }
+    events.push({
+      type: 'SHOOTER_MAGNETIZED',
+      tick: this.totalTicks,
+      shooterId: res.shooter.id,
+      colIndex: res.colIndex,
+      fromIndex: res.fromIndex,
+    });
 
-    // Prefer color of an active shooter if exposed, otherwise most abundant exposed color
-    let targetColor = exposed[0].color;
-    let bestScore = -1;
-    const activeColors = new Set(
-      this.slotTray.getOccupiedSlots().map((s) => s.shooter?.color).filter(Boolean)
-    );
-    for (const [color, count] of countsByColor.entries()) {
-      const score = count + (activeColors.has(color) ? 10 : 0);
-      if (score > bestScore) {
-        bestScore = score;
-        targetColor = color;
-      }
-    }
-
-    const targets = exposed.filter((c) => c.color === targetColor).slice(0, 5);
-    for (const target of targets) {
-      this.applyBoosterDamage(target.id, target.hp, events);
-    }
-
-    this.finalizeBoosterAction(events);
-    return { success: targets.length > 0, events };
+    return { success: true, events };
   }
 
   /**
@@ -547,7 +476,6 @@ export class GameController {
     // Board disc auto-merge disabled; 3-shooter tray merge remains active.
     if (this.board.isCleared() && this.bulletSystem.getActiveBullets().length === 0) {
       this.status = 'WON';
-      this.magnetActiveUntilTick = null;
       events.push({
         type: 'LEVEL_WON',
         tick: this.totalTicks,

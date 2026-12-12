@@ -194,31 +194,12 @@ export interface CubesMergedEvent {
   color: ColorId;
 }
 
-export interface MagnetActivatedEvent {
-  type: 'MAGNET_ACTIVATED';
+export interface ShooterMagnetizedEvent {
+  type: 'SHOOTER_MAGNETIZED';
   tick: number;
-  durationMs: number;
-  radius: number;
-  centerCol: number;
-  centerRow: number;
-}
-
-export interface DiscsAttractedEvent {
-  type: 'DISCS_ATTRACTED';
-  tick: number;
-  movements: Array<{
-    cubeId: CubeId;
-    fromCol: number;
-    fromRow: number;
-    toCol: number;
-    toRow: number;
-    color: ColorId;
-  }>;
-}
-
-export interface MagnetExpiredEvent {
-  type: 'MAGNET_EXPIRED';
-  tick: number;
+  shooterId: string;
+  colIndex: number;
+  fromIndex: number;
 }
 
 export interface LevelWonEvent {
@@ -258,8 +239,6 @@ export type GameEvent =
   | TargetRetargetedEvent
   | CubeReplenishedEvent
   | CubesMergedEvent
-  | MagnetActivatedEvent
-  | DiscsAttractedEvent
-  | MagnetExpiredEvent
+  | ShooterMagnetizedEvent
   | LevelWonEvent
   | LevelLostEvent;

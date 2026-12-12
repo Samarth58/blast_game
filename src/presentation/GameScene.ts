@@ -183,6 +183,11 @@ export class GameScene extends Container {
       stackDepth: queueModel.stackDepth,
       hideAmmoInQueue: isLevel1Onboarding,
     });
+    this.queueView.on('magnetSelect', (shooterId: string) => {
+      if (this.armedBooster === 'magnet') {
+        this.executeMagnetAt(shooterId);
+      }
+    });
     this.addChild(this.queueView);
 
     // 7. In-flight projectile layer
@@ -567,34 +572,13 @@ export class GameScene extends Container {
         const muzzleX = sx + Math.sin(clamped) * half * 0.85;
         const muzzleY = sy - Math.cos(clamped) * half * 0.85;
         this.particleSystem.spawnMuzzleFlash(muzzleX, muzzleY, clamped, evt.color);
-      } else if (evt.type === 'MAGNET_ACTIVATED') {
-        this.animationManager.startMagnetPulse(this.boardView);
-        const mx =
-          this.boardView.gridStartX +
-          evt.centerCol * (this.boardView.tileSize + this.boardView.gap) +
-          this.boardView.tileSize / 2;
-        const my =
-          this.boardView.gridStartY +
-          evt.centerRow * (this.boardView.tileSize + this.boardView.gap) +
-          this.boardView.tileSize / 2;
-        this.particleSystem.spawnCubeExplosion(mx, my, 'white', 10, 2);
-        this.animationManager.startMagnetFieldRings(this, mx, my, () => {
-          this.particleSystem.spawnCubeExplosion(mx, my, 'white', 8, 1.5);
-        });
-      } else if (evt.type === 'DISCS_ATTRACTED') {
-        for (const m of evt.movements) {
-          const sx =
-            this.boardView.gridStartX +
-            m.fromCol * (this.boardView.tileSize + this.boardView.gap) +
-            this.boardView.tileSize / 2;
-          const sy =
-            this.boardView.gridStartY +
-            m.fromRow * (this.boardView.tileSize + this.boardView.gap) +
-            this.boardView.tileSize / 2;
-          this.particleSystem.spawnCubeExplosion(sx, sy, m.color, 4, 0);
-        }
-      } else if (evt.type === 'MAGNET_EXPIRED') {
-        this.animationManager.startMagnetExpire(this.boardView);
+      } else if (evt.type === 'SHOOTER_MAGNETIZED') {
+        const fx =
+          this.queueView.startX +
+          evt.colIndex * (this.queueView.colWidth + this.queueView.colGap) +
+          this.queueView.colWidth / 2;
+        const fy = this.queueView.startY + this.queueView.blockHeight / 2;
+        this.particleSystem.spawnCubeExplosion(fx, fy, 'yellow', 8, 1.4);
       } else if (evt.type === 'CUBES_MERGED') {
         this.boardView.triggerCubeMerge(evt.mergedIds, evt.replacementCube);
         const mx =
@@ -943,31 +927,73 @@ export class GameScene extends Container {
     }
 
     if (id === 'hammer') {
+      if (this.armedBooster === 'magnet') {
+        this.queueView.setMagnetTargeting(false);
+      }
       this.armedBooster = this.armedBooster === 'hammer' ? null : 'hammer';
       this.boardView.setHammerTargeting(
         this.armedBooster === 'hammer',
         this.controller.getBoard().getAllCubes()
       );
-      this.setBoosterHint(this.armedBooster === 'hammer' ? 'Tap a cube to smash' : null);
+      this.setBoosterHint(this.armedBooster === 'hammer' ? 'Tap a cube to smash' : null, this.armedBooster === 'hammer');
       this.refreshBoosterDock();
       return;
     }
 
-    const res =
-      id === 'magnet'
-        ? this.controller.useMagnetBooster()
-        : this.controller.useWandBooster();
+    if (id === 'magnet') {
+      if (this.armedBooster === 'hammer') {
+        this.boardView.setHammerTargeting(false, this.controller.getBoard().getAllCubes());
+      }
+      if (this.armedBooster === 'magnet') {
+        this.cancelArmedBooster();
+        return;
+      }
+      if (!this.controller.getQueue().hasEligibleMagnetTarget()) {
+        if (this.boosterDock) {
+          this.animationManager.startTrayShake(this.boosterDock);
+        }
+        return;
+      }
+      this.armedBooster = 'magnet';
+      this.queueView.setMagnetTargeting(true);
+      this.setBoosterHint('Select a shooter to pull forward', true);
+      this.refreshBoosterDock();
+      return;
+    }
+
+    const res = this.controller.useWandBooster();
 
     if (res.success) {
       this.storageService?.consumeBooster(id);
       this.boosterUsesThisLevel[id] += 1;
-      if (id === 'wand') {
-        const cx = this.boardView.gridStartX + (this.boardView.tileSize + this.boardView.gap) * 4;
-        const cy = this.boardView.gridStartY + (this.boardView.tileSize + this.boardView.gap) * 4;
-        this.animationManager.startWandCast(this, cx, cy, () => {
-          this.particleSystem.spawnCubeExplosion(cx, cy, 'cyan', 12, 1.8);
-        });
-      }
+      const cx = this.boardView.gridStartX + (this.boardView.tileSize + this.boardView.gap) * 4;
+      const cy = this.boardView.gridStartY + (this.boardView.tileSize + this.boardView.gap) * 4;
+      this.animationManager.startWandCast(this, cx, cy, () => {
+        this.particleSystem.spawnCubeExplosion(cx, cy, 'cyan', 12, 1.8);
+      });
+      this.handleGameEvents(res.events);
+      this.syncFromController(this.controller);
+      this.refreshBoosterDock();
+    }
+  }
+
+  public cancelArmedBooster(): void {
+    this.armedBooster = null;
+    this.boardView.setHammerTargeting(false, this.controller.getBoard().getAllCubes());
+    this.queueView.setMagnetTargeting(false);
+    this.setBoosterHint(null);
+    this.refreshBoosterDock();
+  }
+
+  private executeMagnetAt(shooterId: string): void {
+    if (this.armedBooster !== 'magnet') return;
+    const res = this.controller.useMagnetBooster(shooterId);
+    if (res.success) {
+      this.storageService?.consumeBooster('magnet');
+      this.boosterUsesThisLevel.magnet += 1;
+      this.armedBooster = null;
+      this.queueView.setMagnetTargeting(false);
+      this.setBoosterHint(null);
       this.handleGameEvents(res.events);
       this.syncFromController(this.controller);
       this.refreshBoosterDock();
@@ -1000,7 +1026,7 @@ export class GameScene extends Container {
     }
   }
 
-  private setBoosterHint(message: string | null): void {
+  private setBoosterHint(message: string | null, showCancel = false): void {
     if (this.boosterHintContainer) {
       this.removeChild(this.boosterHintContainer);
       this.boosterHintContainer.destroy({ children: true });
@@ -1009,15 +1035,16 @@ export class GameScene extends Container {
     if (!message) return;
 
     const hint = new Container();
+    hint.label = 'boosterHint';
     const w = PRESENTATION_LAYOUT.logicalWidth;
-    const pillW = 190;
-    const pillH = 28;
+    const pillW = showCancel ? 248 : 190;
+    const pillH = 30;
     hint.x = Math.floor((w - pillW) / 2);
-    hint.y = PRESENTATION_LAYOUT.trayBounds.y - 34;
+    hint.y = PRESENTATION_LAYOUT.trayBounds.y - 36;
 
     const bg = new Graphics();
-    bg.roundRect(0, 0, pillW, pillH, 14);
-    bg.fill({ color: 0x0f172a, alpha: 0.88 });
+    bg.roundRect(0, 0, pillW, pillH, 15);
+    bg.fill({ color: 0x0f172a, alpha: 0.9 });
     bg.stroke({ width: 1.5, color: 0xfacc15 });
     hint.addChild(bg);
 
@@ -1031,9 +1058,34 @@ export class GameScene extends Container {
       }),
     });
     txt.anchor.set(0.5);
-    txt.x = pillW / 2;
+    txt.x = showCancel ? (pillW - 28) / 2 : pillW / 2;
     txt.y = pillH / 2;
     hint.addChild(txt);
+
+    if (showCancel) {
+      const cancelBtn = new Container();
+      cancelBtn.label = 'boosterCancelButton';
+      cancelBtn.x = pillW - 16;
+      cancelBtn.y = pillH / 2;
+      cancelBtn.eventMode = 'static';
+      cancelBtn.cursor = 'pointer';
+
+      const xBg = new Graphics();
+      xBg.circle(0, 0, 11);
+      xBg.fill({ color: 0xef4444 });
+      xBg.stroke({ width: 1.5, color: 0xffffff });
+      xBg.moveTo(-4, -4);
+      xBg.lineTo(4, 4);
+      xBg.moveTo(4, -4);
+      xBg.lineTo(-4, 4);
+      xBg.stroke({ width: 2, color: 0xffffff, cap: 'round' });
+      cancelBtn.addChild(xBg);
+
+      cancelBtn.on('pointerdown', () => {
+        this.cancelArmedBooster();
+      });
+      hint.addChild(cancelBtn);
+    }
 
     this.boosterHintContainer = hint;
     this.addChild(hint);

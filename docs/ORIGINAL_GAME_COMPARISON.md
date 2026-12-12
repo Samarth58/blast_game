@@ -37,7 +37,7 @@
 | **Board (Zone 1)** | 10×10 grid in rounded periwinkle frame; glossy 3D-beveled cubes; 2×2 armored blocks (`20`); tall 2-cell golden keys (`frame_01_39_8_2col_queue_padlock.png`). | `BoardView.ts` renders dynamic grid, 2×2 multi-cell blocks, HP badges, and key icons. |
 | **Slot Tray (Zone 2)** | 5 rounded purple-slate recessed slots; shooters tilt/recoil while firing and pop/spin out at `ammo === 0` (`frame_00_39_9_slot_pop_at_ammo_0.png`). | `SlotTrayView.ts` renders 5 slots and shooter ammo counts; `AnimationManager` handles pop/recoil tweens. |
 | **Shooter Queue (Zone 3)** | Purple pill track behind front row; centered columns (2 cols in `frame_01_39_8`, 5 cols in `frame_00_25_9`); back rows dimmed; golden padlock on locked column. | `QueueView.ts` renders centered queue columns, front-row highlight, dimmed back rows, and padlock overlay. |
-| **Bottom Booster Dock** | Floating blue pill bar with 4 boosters (Magnet, Hammer, Wand, Jack-in-the-box) + Settings gear; red/green count badges (`1`, `+`). | `BoosterDockView.ts` renders Magnet, Hammer, Shuffle/Wand, and Settings gear. |
+| **Bottom Booster Dock** | Floating blue pill bar with 4 boosters (Magnet, Hammer, Wand, Jack-in-the-box) + Settings gear; red/green count badges (`1`, `+`). | `BoosterDockView.ts` renders Magnet (unlocks Level 7, Shooter Magnet queue promotion), Hammer (unlocks Level 5), Wand (unlocks Level 7), and locked 4th slot. |
 
 ---
 

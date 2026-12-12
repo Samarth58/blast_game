@@ -57,6 +57,8 @@ export class QueueView extends Container {
   }> = [];
   private hideAmmoInQueue: boolean;
   private highlightShooterId: string | null = null;
+  private magnetTargeting = false;
+  private lastColumns: ReadonlyArray<Readonly<QueueColumnDef>> | null = null;
   private animElapsed = 0;
 
   public setFastMode(enabled: boolean): void {
@@ -118,6 +120,7 @@ export class QueueView extends Container {
    * Animates queue shifts (165ms ease-out with non-uniform stagger) without blocking input.
    */
   public update(columns: ReadonlyArray<Readonly<QueueColumnDef>>): void {
+    this.lastColumns = columns;
     this.activeIdsScratch.clear();
 
     for (let c = 0; c < columns.length; c++) {
@@ -133,7 +136,16 @@ export class QueueView extends Container {
 
         const blockY = this.startY + r * (this.blockHeight + this.rowGap);
         const depthScale = r === 0 ? 1.0 : r === 1 ? 0.94 : 0.88;
-        const targetAlpha = isHead ? 1.0 : col.isLocked ? 0.65 : r === 1 ? 0.86 : 0.72;
+        const isMagnetEligible = this.magnetTargeting && r >= 1;
+        const targetAlpha = isMagnetEligible
+          ? 1.0
+          : isHead
+            ? 1.0
+            : col.isLocked
+              ? 0.65
+              : r === 1
+                ? 0.86
+                : 0.72;
 
         let sprite = this.shooterSprites.get(shooter.id);
         let prevY = sprite ? sprite.y : blockY;
@@ -245,14 +257,29 @@ export class QueueView extends Container {
           });
         }
 
-        // Highlight glow visibility for Level 1 onboarding
+        // Highlight glow visibility (Level 1 onboarding or Magnet shooter selection)
         const glow = sprite.getChildByLabel('highlightGlow', true) as Graphics | null;
         if (glow) {
-          glow.visible = this.highlightShooterId === shooter.id;
+          glow.visible = this.magnetTargeting ? r >= 1 : this.highlightShooterId === shooter.id;
         }
 
-        // Pointer interactions for accessible front shooters (never blocked by shift animation)
-        if (isHead) {
+        sprite.label = `queue_shooter_${shooter.id}`;
+
+        // Pointer interactions: Magnet selection (r >= 1) or normal front-row dispatch
+        if (this.magnetTargeting) {
+          sprite.removeAllListeners();
+          if (r >= 1) {
+            sprite.eventMode = 'static';
+            sprite.cursor = 'pointer';
+            const selectedId = shooter.id;
+            sprite.on('pointerdown', () => {
+              this.emit('magnetSelect', selectedId);
+            });
+          } else {
+            sprite.eventMode = 'none';
+            sprite.cursor = 'default';
+          }
+        } else if (isHead) {
           sprite.eventMode = 'static';
           sprite.cursor = 'pointer';
           sprite.removeAllListeners();
@@ -296,6 +323,17 @@ export class QueueView extends Container {
       }
     }
     this.eyeEntries = this.eyeEntries.filter((e) => !e.eyesContainer.destroyed);
+  }
+
+  public setMagnetTargeting(enabled: boolean): void {
+    this.magnetTargeting = enabled;
+    if (this.lastColumns) {
+      this.update(this.lastColumns);
+    }
+  }
+
+  public isMagnetTargeting(): boolean {
+    return this.magnetTargeting;
   }
 
   public setHighlightShooter(shooterId: string | null): void {
@@ -365,7 +403,15 @@ export class QueueView extends Container {
       }
     }
 
-    if (this.highlightShooterId) {
+    if (this.magnetTargeting) {
+      const pulseAlpha = this.fastMode ? 0.9 : 0.6 + Math.sin(this.animElapsed * 5.0) * 0.3;
+      for (const sprite of this.shooterSprites.values()) {
+        const glow = sprite.getChildByLabel('highlightGlow', true) as Graphics | null;
+        if (glow && glow.visible) {
+          glow.alpha = pulseAlpha;
+        }
+      }
+    } else if (this.highlightShooterId) {
       const sprite = this.shooterSprites.get(this.highlightShooterId);
       const glow = sprite?.getChildByLabel('highlightGlow', true) as Graphics | null;
       if (glow) {

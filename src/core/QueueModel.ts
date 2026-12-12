@@ -166,6 +166,36 @@ export class QueueModel {
     this.columns[colIndex].isLocked = false;
   }
 
+  /**
+   * Moves an eligible queued shooter (index >= 1) to the front (index 0) of its column.
+   * Preserves shooter ID, color, ammo, relative order of unaffected shooters, and column lock state.
+   */
+  public moveShooterToFront(shooterId: string): {
+    success: boolean;
+    colIndex: number;
+    fromIndex: number;
+    shooter: ShooterDef | null;
+  } {
+    for (let c = 0; c < this.columns.length; c++) {
+      const col = this.columns[c];
+      const idx = col.shooters.findIndex((s) => s.id === shooterId);
+      if (idx === -1) continue;
+      if (idx === 0) {
+        return { success: false, colIndex: c, fromIndex: 0, shooter: null };
+      }
+
+      const [shooter] = col.shooters.splice(idx, 1);
+      col.shooters.unshift(shooter);
+      return { success: true, colIndex: c, fromIndex: idx, shooter };
+    }
+
+    return { success: false, colIndex: -1, fromIndex: -1, shooter: null };
+  }
+
+  public hasEligibleMagnetTarget(): boolean {
+    return this.columns.some((col) => col.shooters.length > 1);
+  }
+
   public getTotalShooterCount(): number {
     return this.columns.reduce((sum, col) => sum + col.shooters.length, 0);
   }

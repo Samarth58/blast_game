@@ -107,7 +107,7 @@ describe('3-Disc Color Merge Mechanic (Level 11+)', () => {
     expect(board.getRemainingCubeCount()).toBe(2);
   });
 
-  it('integrates replacement disc into GameController and allows shooting it', () => {
+  it('keeps matching board cubes independent in GameController (board auto-merge disabled)', () => {
     const level = makeTestLevel({
       board: {
         columns: 4,
@@ -121,10 +121,12 @@ describe('3-Disc Color Merge Mechanic (Level 11+)', () => {
     });
 
     const controller = new GameController(level);
+    expect(controller.getBoard().getRemainingCubeCount()).toBe(3);
+
     controller.dispatchShooter(0);
 
     let mergedEventCount = 0;
-    for (let i = 0; i < 60 && controller.getStatus() === 'PLAYING'; i++) {
+    for (let i = 0; i < 120 && controller.getStatus() === 'PLAYING'; i++) {
       const events = controller.tick();
       for (const evt of events) {
         if (evt.type === 'CUBES_MERGED') {
@@ -133,19 +135,20 @@ describe('3-Disc Color Merge Mechanic (Level 11+)', () => {
       }
     }
 
-    expect(mergedEventCount).toBe(1);
+    expect(mergedEventCount).toBe(0);
     expect(controller.getStatus()).toBe('WON');
     expect(controller.getBoard().getRemainingCubeCount()).toBe(0);
   });
 
-  it('enables enableColorMerge only for Level 11 onward and keeps Levels 1-10 disabled', () => {
-    for (const level of LEVELS) {
-      if (level.id <= 10) {
-        expect(level.enableColorMerge).toBe(false);
-      } else {
-        expect(level.enableColorMerge).toBe(true);
-      }
-    }
+  it('keeps matching board cubes independent on Level 11+ even when enableColorMerge is set', () => {
+    const level11 = LEVELS.find((l) => l.id === 11)!;
+    expect(level11).toBeDefined();
+
+    const controller = new GameController(level11);
+    const beforeCount = controller.getBoard().getRemainingCubeCount();
+    const evts = controller.tick();
+    expect(evts.some((e) => e.type === 'CUBES_MERGED')).toBe(false);
+    expect(controller.getBoard().getRemainingCubeCount()).toBe(beforeCount);
   });
 
   it('merges 3 same-colored shooters in the Slot Tray into 1 shooter with combined ammo', () => {

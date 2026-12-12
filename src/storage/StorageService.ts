@@ -273,11 +273,10 @@ export class StorageService {
 
     // Grant 1 starter charge when a booster milestone is first unlocked
     if (!existing.completed) {
-      if (nextLevel === 3) {
-        data.boosters.magnet += 1;
-      } else if (nextLevel === 5) {
+      if (nextLevel === 5) {
         data.boosters.hammer += 1;
       } else if (nextLevel === 7) {
+        data.boosters.magnet += 1;
         data.boosters.wand = (data.boosters.wand ?? 0) + 1;
       }
     }

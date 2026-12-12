@@ -680,7 +680,7 @@ export const LEVELS: LevelConfig[] = [
     shooterColumns: 5,
     ammoPerShooter: 30,
     multiBlocks: [
-      { col: 1, row: 2, width: 2, height: 2, color: 'red', hp: 15 },
+      { col: 1, row: 2, width: 2, height: 2, color: 'red', hp: 25 },
       { col: 7, row: 2, width: 2, height: 2, color: 'blue', hp: 15 },
       { col: 1, row: 6, width: 2, height: 2, color: 'yellow', hp: 15 },
       { col: 7, row: 6, width: 2, height: 2, color: 'white', hp: 15 },
