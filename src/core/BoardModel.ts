@@ -270,6 +270,97 @@ export class BoardModel {
   }
 
   /**
+   * Finds the 4-directionally connected group of active 1x1 non-obstacle cubes
+   * matching the color of the cube at (col, row). For obstacles or multi-cell blocks,
+   * returns just that single block.
+   */
+  public getConnectedSameColorGroup(col: number, row: number): CubeDef[] {
+    const start = this.getCubeAt(col, row);
+    if (!start || start.hp <= 0) return [];
+
+    if (start.isObstacle || (start.width ?? 1) > 1 || (start.height ?? 1) > 1) {
+      return [start];
+    }
+
+    const isSameColorUnit = (cube: CubeDef | null): cube is CubeDef =>
+      cube !== null &&
+      cube.hp > 0 &&
+      !cube.isObstacle &&
+      (cube.width ?? 1) === 1 &&
+      (cube.height ?? 1) === 1 &&
+      cube.color === start.color;
+
+    const group: CubeDef[] = [];
+    const visited = new Set<CubeId>([start.id]);
+    const queue: CubeDef[] = [start];
+
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      group.push(curr);
+
+      const neighbors = [
+        [curr.col - 1, curr.row],
+        [curr.col + 1, curr.row],
+        [curr.col, curr.row - 1],
+        [curr.col, curr.row + 1],
+      ];
+
+      for (const [nc, nr] of neighbors) {
+        if (nc < 0 || nc >= this.columns || nr < 0 || nr >= this.rows) continue;
+        const next = this.grid[nc][nr];
+        if (isSameColorUnit(next) && !visited.has(next.id)) {
+          visited.add(next.id);
+          queue.push(next);
+        }
+      }
+    }
+
+    return group;
+  }
+
+  /**
+   * Destroys a batch of cubes simultaneously, then settles and replenishes the board once
+   * so remaining discs arrange smoothly into the cleared space.
+   */
+  public destroyCubesBatch(cubeIds: CubeId[]): {
+    destroyed: Array<{ cube: CubeDef; damage: number; droppedKey: boolean }>;
+    replenishedCubes: CubeDef[];
+  } {
+    const destroyed: Array<{ cube: CubeDef; damage: number; droppedKey: boolean }> = [];
+
+    for (const cubeId of cubeIds) {
+      const cube = this.cubesById.get(cubeId);
+      if (!cube || cube.hp <= 0) continue;
+
+      const damage = cube.hp;
+      cube.hp = 0;
+      const droppedKey = Boolean(cube.hasKey);
+      const snapshot: CubeDef = { ...cube };
+
+      const w = cube.width ?? 1;
+      const h = cube.height ?? 1;
+      for (let dc = 0; dc < w; dc++) {
+        for (let dr = 0; dr < h; dr++) {
+          if (this.grid[cube.col + dc]?.[cube.row + dr]?.id === cube.id) {
+            this.grid[cube.col + dc][cube.row + dr] = null;
+          }
+        }
+      }
+
+      destroyed.push({ cube: snapshot, damage, droppedKey });
+    }
+
+    const replenishedCubes =
+      destroyed.length > 0
+        ? this.gravity
+          ? this.settleAndReplenishBoard()
+          : this.refillClearedColumns()
+        : [];
+
+    return { destroyed, replenishedCubes };
+  }
+
+  /**
    * Static (no-gravity) restock: open gaps left mid-column persist, matching the
    * video-confirmed behaviour that destroyed cubes leave holes. A column's reserve
    * enters only once that column has been completely cleared, and fills bottom-up

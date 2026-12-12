@@ -374,8 +374,10 @@ export class GameController {
   }
 
   /**
-   * Hammer Booster: strikes a specific board cell (col, row), dealing up to 10 damage
-   * to the cube or multi-cell obstacle occupying that cell.
+   * Hammer Booster: strikes a specific board cell (col, row).
+   * - On a 1x1 colored cube/disc: cuts off the entire 4-directionally connected
+   *   set of same-colored discs and settles/arranges remaining discs.
+   * - On a multi-cell block or obstacle: deals up to 10 damage to that block.
    */
   public useHammerBooster(col: number, row: number): { success: boolean; events: GameEvent[] } {
     const events: GameEvent[] = [];
@@ -388,9 +390,69 @@ export class GameController {
       return { success: false, events };
     }
 
-    this.applyBoosterDamage(target.id, 10, events);
+    if (target.isObstacle || (target.width ?? 1) > 1 || (target.height ?? 1) > 1) {
+      this.applyBoosterDamage(target.id, 10, events);
+      this.finalizeBoosterAction(events);
+      return { success: true, events };
+    }
+
+    const group = this.board.getConnectedSameColorGroup(col, row);
+    const batch = this.board.destroyCubesBatch(group.map((c) => c.id));
+    let anyKeyDropped = false;
+
+    for (const item of batch.destroyed) {
+      events.push({
+        type: 'CUBE_DAMAGED',
+        tick: this.totalTicks,
+        cubeId: item.cube.id,
+        col: item.cube.col,
+        row: item.cube.row,
+        damage: item.damage,
+        remainingHp: 0,
+        color: item.cube.color,
+      });
+      events.push({
+        type: 'CUBE_DESTROYED',
+        tick: this.totalTicks,
+        cubeId: item.cube.id,
+        col: item.cube.col,
+        row: item.cube.row,
+        color: item.cube.color,
+        droppedKey: item.droppedKey,
+      });
+      if (item.droppedKey) {
+        anyKeyDropped = true;
+      }
+    }
+
+    for (const rep of batch.replenishedCubes) {
+      events.push({
+        type: 'CUBE_REPLENISHED',
+        tick: this.totalTicks,
+        cubeId: rep.id,
+        col: rep.col,
+        row: rep.row,
+        color: rep.color,
+      });
+    }
+
+    if (anyKeyDropped) {
+      const remainingKeys = this.board
+        .getAllCubes()
+        .filter((c) => c.hp > 0 && Boolean(c.hasKey)).length;
+
+      const unlockedCols = this.queue.addKey(remainingKeys);
+      for (const colIdx of unlockedCols) {
+        events.push({
+          type: 'COLUMN_UNLOCKED',
+          tick: this.totalTicks,
+          colIndex: colIdx,
+        });
+      }
+    }
+
     this.finalizeBoosterAction(events);
-    return { success: true, events };
+    return { success: batch.destroyed.length > 0, events };
   }
 
   /**

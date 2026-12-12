@@ -61,6 +61,8 @@ export class BoardView extends Container {
   private newlySpawnedScratch = new Map<number, number>();
   private initialized = false;
   private hammerTargeting = false;
+  private hammerPreviewIds = new Set<string>();
+  private lastCubes: ReadonlyArray<Readonly<CubeDef>> = [];
   private fastMode = false;
 
   public setFastMode(enabled: boolean): void {
@@ -150,6 +152,7 @@ export class BoardView extends Container {
    * Animates gravity drops with per-column stagger, landing settle, and destruction pops.
    */
   public update(cubes: ReadonlyArray<Readonly<CubeDef>>): void {
+    this.lastCubes = cubes;
     this.activeIdsScratch.clear();
     this.newlySpawnedScratch.clear();
 
@@ -247,15 +250,29 @@ export class BoardView extends Container {
         sprite.eventMode = 'static';
         sprite.cursor = 'crosshair';
         sprite.removeAllListeners('pointerdown');
+        sprite.removeAllListeners('pointerover');
+        sprite.removeAllListeners('pointerout');
         const targetCol = cube.col;
         const targetRow = cube.row;
         sprite.on('pointerdown', () => {
+          this.hammerPreviewIds.clear();
+          this.applyHammerPreviewVisuals();
           this.emit('cubeTap', targetCol, targetRow);
+        });
+        sprite.on('pointerover', () => {
+          this.hammerPreviewIds = this.computeConnectedGroupIds(targetCol, targetRow);
+          this.applyHammerPreviewVisuals();
+        });
+        sprite.on('pointerout', () => {
+          this.hammerPreviewIds.clear();
+          this.applyHammerPreviewVisuals();
         });
       } else if (sprite.eventMode !== 'none') {
         sprite.eventMode = 'none';
         sprite.cursor = 'default';
         sprite.removeAllListeners('pointerdown');
+        sprite.removeAllListeners('pointerover');
+        sprite.removeAllListeners('pointerout');
       }
     }
 
@@ -511,11 +528,73 @@ export class BoardView extends Container {
     return container;
   }
 
+  private computeConnectedGroupIds(col: number, row: number): Set<string> {
+    const active = this.lastCubes.filter((c) => c.hp > 0);
+    const start = active.find(
+      (c) =>
+        col >= c.col &&
+        col < c.col + (c.width ?? 1) &&
+        row >= c.row &&
+        row < c.row + (c.height ?? 1)
+    );
+    const ids = new Set<string>();
+    if (!start) return ids;
+    if (start.isObstacle || (start.width ?? 1) > 1 || (start.height ?? 1) > 1) {
+      ids.add(start.id);
+      return ids;
+    }
+
+    const byCell = new Map<string, Readonly<CubeDef>>();
+    for (const c of active) {
+      if (!c.isObstacle && (c.width ?? 1) === 1 && (c.height ?? 1) === 1) {
+        byCell.set(`${c.col},${c.row}`, c);
+      }
+    }
+
+    const queue: Array<Readonly<CubeDef>> = [start];
+    ids.add(start.id);
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      for (const [nc, nr] of [
+        [curr.col - 1, curr.row],
+        [curr.col + 1, curr.row],
+        [curr.col, curr.row - 1],
+        [curr.col, curr.row + 1],
+      ]) {
+        const neighbor = byCell.get(`${nc},${nr}`);
+        if (neighbor && neighbor.color === start.color && !ids.has(neighbor.id)) {
+          ids.add(neighbor.id);
+          queue.push(neighbor);
+        }
+      }
+    }
+    return ids;
+  }
+
+  private applyHammerPreviewVisuals(): void {
+    const hasPreview = this.hammerTargeting && this.hammerPreviewIds.size > 0;
+    for (const [id, sprite] of this.cubeSprites.entries()) {
+      if (!hasPreview) {
+        sprite.alpha = 1;
+      } else {
+        sprite.alpha = this.hammerPreviewIds.has(id) ? 1 : 0.62;
+      }
+    }
+  }
+
   public setHammerTargeting(enabled: boolean, cubes?: ReadonlyArray<Readonly<CubeDef>>): void {
     this.hammerTargeting = enabled;
+    if (!enabled) {
+      this.hammerPreviewIds.clear();
+      this.applyHammerPreviewVisuals();
+    }
     if (cubes) {
       this.update(cubes);
     }
+  }
+
+  public getHammerPreviewIds(): ReadonlySet<string> {
+    return this.hammerPreviewIds;
   }
 
   public getCubeSprite(id: string): Container | undefined {

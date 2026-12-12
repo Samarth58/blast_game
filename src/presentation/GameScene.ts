@@ -935,7 +935,7 @@ export class GameScene extends Container {
         this.armedBooster === 'hammer',
         this.controller.getBoard().getAllCubes()
       );
-      this.setBoosterHint(this.armedBooster === 'hammer' ? 'Tap a cube to smash' : null, this.armedBooster === 'hammer');
+      this.setBoosterHint(this.armedBooster === 'hammer' ? 'Tap a color group to smash' : null, this.armedBooster === 'hammer');
       this.refreshBoosterDock();
       return;
     }
