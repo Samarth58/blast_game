@@ -255,6 +255,16 @@ export class QueueView extends Container {
             duration: this.fastMode ? 0.07 : 0.175,
             isAnimating: true,
           });
+        } else {
+          // Ensure recreated sprites (e.g. when a locked column unlocks) stay positioned in their queue slot
+          sprite.y = existingMotion.isAnimating ? prevY : blockY;
+          sprite.alpha = existingMotion.isAnimating ? prevAlpha : targetAlpha;
+          existingMotion.targetScale = depthScale;
+          existingMotion.targetAlpha = targetAlpha;
+          const inner = sprite.getChildByLabel('shooterVisual') as Container | null;
+          if (inner) inner.scale.set(existingMotion.isAnimating ? prevScale : depthScale);
+          const badgeScaleTarget = sprite.getChildByLabel('ammoBadge') as BitmapText | null;
+          if (badgeScaleTarget) badgeScaleTarget.scale.set(existingMotion.isAnimating ? prevScale : depthScale);
         }
 
         // Highlight glow visibility (Level 1 onboarding or Magnet shooter selection)

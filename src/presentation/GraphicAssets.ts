@@ -14,7 +14,7 @@ export class GraphicAssets {
   private static shooterContexts = new Map<string, GraphicsContext>();
   private static slotFrameContext: GraphicsContext | null = null;
   private static padlockContext: GraphicsContext | null = null;
-  private static keyContext: GraphicsContext | null = null;
+  private static keyContexts = new Map<number, GraphicsContext>();
   private static bulletContexts = new Map<string, GraphicsContext>();
 
   /**
@@ -259,41 +259,48 @@ export class GraphicAssets {
 
   /**
    * Shared key icon context for cubes holding a key.
-   * Golden embossed key amulet with sparkling highlight.
+   * Centered around (0, 0) for crisp overlay on any 1x1 or multi-cell cube.
    */
   public static getKeyContext(size: number): GraphicsContext {
-    if (!this.keyContext) {
-      const ctx = new GraphicsContext();
-      const kx = size * 0.76;
-      const ky = size * 0.24;
-      const kr = size * 0.17;
+    const cleanSize = Math.max(16, Math.round(size));
+    let ctx = this.keyContexts.get(cleanSize);
+    if (!ctx) {
+      ctx = new GraphicsContext();
+      const s = cleanSize;
+      const headY = -s * 0.16;
+      const headR = s * 0.18;
+      const shaftTop = headY + headR * 0.72;
+      const shaftH = s * 0.34;
+      const shaftW = Math.max(3, s * 0.09);
 
-      // Key amulet back shadow
-      ctx.circle(kx, ky + 1.5, kr);
-      ctx.fill({ color: PRESENTATION_LAYOUT.goldKeyBorder });
+      // Soft dark drop shadow for contrast on light/yellow cubes
+      ctx.circle(0, headY + 1.5, headR + 1);
+      ctx.roundRect(-shaftW / 2 - 0.5, shaftTop + 1, shaftW + 1, shaftH + 1, 1.5);
+      ctx.fill({ color: 0x451a03, alpha: 0.55 });
 
-      // Key amulet golden ring
-      ctx.circle(kx, ky, kr);
+      // Key bow (ring)
+      ctx.circle(0, headY, headR);
       ctx.fill({ color: PRESENTATION_LAYOUT.goldKey });
-      ctx.stroke({ width: 1.5, color: PRESENTATION_LAYOUT.goldKeyBorder });
+      ctx.stroke({ width: Math.max(1.5, s * 0.045), color: PRESENTATION_LAYOUT.goldKeyBorder });
 
-      // Inner ring hole
-      ctx.circle(kx, ky, kr * 0.42);
+      // Inner ring cutout
+      ctx.circle(0, headY, headR * 0.42);
       ctx.fill({ color: 0x78350f });
 
-      // Specular highlight dot
-      ctx.circle(kx - kr * 0.35, ky - kr * 0.35, kr * 0.22);
-      ctx.fill({ color: PRESENTATION_LAYOUT.goldKeyHighlight, alpha: 0.9 });
+      // Specular highlight
+      ctx.circle(-headR * 0.35, headY - headR * 0.35, headR * 0.24);
+      ctx.fill({ color: PRESENTATION_LAYOUT.goldKeyHighlight, alpha: 0.95 });
 
-      // Mini key bit extending downwards
-      ctx.rect(kx - 1.5, ky + kr * 0.7, 3, kr * 0.6);
-      ctx.rect(kx, ky + kr * 1.0, 3, 2);
+      // Key shaft & teeth
+      ctx.roundRect(-shaftW / 2, shaftTop, shaftW, shaftH, 1.5);
+      ctx.roundRect(shaftW / 2 - 0.5, shaftTop + shaftH * 0.45, s * 0.12, Math.max(2.5, shaftW * 0.8), 1);
+      ctx.roundRect(shaftW / 2 - 0.5, shaftTop + shaftH * 0.75, s * 0.15, Math.max(2.5, shaftW * 0.8), 1);
       ctx.fill({ color: PRESENTATION_LAYOUT.goldKey });
-      ctx.stroke({ width: 1, color: PRESENTATION_LAYOUT.goldKeyBorder });
+      ctx.stroke({ width: Math.max(1, s * 0.03), color: PRESENTATION_LAYOUT.goldKeyBorder });
 
-      this.keyContext = ctx;
+      this.keyContexts.set(cleanSize, ctx);
     }
-    return this.keyContext;
+    return ctx;
   }
 
   /**
@@ -414,6 +421,6 @@ export class GraphicAssets {
     this.bulletContexts.clear();
     this.slotFrameContext = null;
     this.padlockContext = null;
-    this.keyContext = null;
+    this.keyContexts.clear();
   }
 }

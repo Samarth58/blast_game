@@ -455,13 +455,13 @@ export class BoardView extends Container {
     const gfx = new Graphics(ctx);
     container.addChild(gfx);
 
-    // 2. Golden key overlay if cube carries a key (~2-cell tall proportions per reference)
+    // 2. Centered golden key overlay if cube carries a key
     if (cube.hasKey) {
       const keyCtx = GraphicAssets.getKeyContext(this.tileSize);
       const keyGfx = new Graphics(keyCtx);
-      keyGfx.scale.set(1.15, 1.75);
-      keyGfx.x = (spanW - this.tileSize * 1.15) / 2;
-      keyGfx.y = spanH - this.tileSize * 1.75 - 2;
+      keyGfx.label = 'keyIcon';
+      keyGfx.x = spanW / 2;
+      keyGfx.y = spanH / 2;
       container.addChild(keyGfx);
     }
 
